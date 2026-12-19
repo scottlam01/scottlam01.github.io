@@ -30,3 +30,6 @@ out/
 Thumbs.db
 desktop.ini
 
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
