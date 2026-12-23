@@ -8,7 +8,6 @@ import {
 } from 'react';
 import type { RefObject } from 'react';
 import gsap from 'gsap';
-import { subscribeToReducedMotion, useReducedMotion } from '../../hooks/use-reduced-motion';
 import type { Scene } from '../../scene/create-scene';
 import { isIntroDone, markIntroSeen, setIntroState } from './intro-visit';
 
@@ -60,7 +59,6 @@ function makePageInert(exceptElement: HTMLElement): () => void {
 
 /** Keeps track of which step the intro is on, and lets the visitor start, skip and replay it. */
 export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions) {
-  const prefersReducedMotion = useReducedMotion();
   const wasDoneAtLoad = useSyncExternalStore(subscribeToNothing, isIntroDone, () => false);
 
   // Null until the visitor starts the intro. Until then, the page decides what to show.
@@ -72,7 +70,7 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions) {
   let step: IntroStep = 'entrance';
   if (startedStep) {
     step = startedStep;
-  } else if (wasDoneAtLoad || prefersReducedMotion) {
+  } else if (wasDoneAtLoad) {
     step = 'done';
   }
 
@@ -196,7 +194,7 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions) {
     }
   }, [isDone, headlineRef]);
 
-  // Once the visitor has started the intro, Escape skips it. So does turning on reduced motion.
+  // Once the visitor has started the intro, Escape skips it
   const isRunning = !isDone && !isEntrance;
   useEffect(() => {
     if (!isRunning) {
@@ -208,12 +206,8 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions) {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    const unsubscribe = subscribeToReducedMotion(skip);
 
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      unsubscribe();
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isRunning, skip]);
 
   // Stop the countdown when the page goes away

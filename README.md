@@ -10,7 +10,7 @@ The projects I've built, all on one page, with a pixel art me to welcome you in.
 
 - The intro runs on canvas. The code moves the pixel art and draws the particles, light and shadows, without a game engine or a 3D library.
 - You can skip the intro once it starts, play it again, or pause the character. It plays once per browser session.
-- If your device asks for less motion, you go straight to the finished page. The site also works by keyboard and fits phone screens.
+- Nothing plays until you click. The site also works by keyboard and fits phone screens.
 - There's no server. GitHub Actions builds the site and publishes it to GitHub Pages.
 
 Built with Next.js, React, TypeScript, Tailwind CSS and GSAP.

@@ -2,8 +2,8 @@ const SEEN_KEY = 'intro-seen';
 const SEEN_VALUE = 'yes';
 
 /**
- * Runs in the page's head before the first paint. Visitors who have seen the intro in this
- * session, and visitors who prefer less motion, get the finished page without a flash.
+ * Runs in the page's head before the first paint, so that visitors who have seen the intro in
+ * this session get the finished page without a flash.
  */
 export const INTRO_VISIT_SCRIPT = `(function () {
   var isSeen = false;
@@ -12,7 +12,7 @@ export const INTRO_VISIT_SCRIPT = `(function () {
   } catch (error) {
     // Storage is blocked, so treat this as a first visit
   }
-  if (isSeen || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (isSeen) {
     document.documentElement.setAttribute('data-intro', 'done');
   }
 })();`;

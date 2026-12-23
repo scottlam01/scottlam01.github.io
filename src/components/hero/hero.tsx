@@ -35,7 +35,8 @@ const Hero = () => {
     headlineRef,
   });
 
-  // Null until the visitor presses pause or play, so their system setting decides first
+  // Null until the visitor starts the intro or presses pause or play. Until then, their system
+  // setting decides.
   const prefersReducedMotion = useReducedMotion();
   const [isPausedByVisitor, setIsPausedByVisitor] = useState<boolean | null>(null);
   const [isOnScreen, setIsOnScreen] = useState(true);
@@ -56,9 +57,13 @@ const Hero = () => {
     scene?.setPaused(isPaused || !isOnScreen);
   }, [scene, isPaused, isOnScreen]);
 
-  // A replay always moves, even if the scene was paused
+  // Starting or replaying the intro always moves, even if the scene was paused
+  const handleStart = () => {
+    setIsPausedByVisitor(false);
+    start();
+  };
   const handleReplay = () => {
-    setIsPausedByVisitor(null);
+    setIsPausedByVisitor(false);
     replay();
   };
 
@@ -86,7 +91,7 @@ const Hero = () => {
           <Entrance
             isLit={step === 'starting'}
             shouldRoam={!prefersReducedMotion}
-            onStart={start}
+            onStart={handleStart}
           />
         )}
         {step === 'countdown' && <Countdown currentNumber={countdownNumber} />}
@@ -95,15 +100,9 @@ const Hero = () => {
 
       {isDone && (
         <div className={CONTROLS_CLASS}>
-          {!prefersReducedMotion && (
-            <button
-              type="button"
-              onClick={handleReplay}
-              className={REPLAY_BUTTON_CLASS}
-            >
-              Replay intro
-            </button>
-          )}
+          <button type="button" onClick={handleReplay} className={REPLAY_BUTTON_CLASS}>
+            Replay intro
+          </button>
           <button
             type="button"
             onClick={() => setIsPausedByVisitor(!isPaused)}

@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/** Calls back whenever the visitor changes the setting. Returns a function that stops it. */
-export function subscribeToReducedMotion(onChange: () => void): () => void {
+// Calls back whenever the visitor changes the setting. Returns a function that stops it.
+function subscribeToReducedMotion(onChange: () => void): () => void {
   const query = window.matchMedia(REDUCED_MOTION_QUERY);
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);

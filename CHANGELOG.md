@@ -7,7 +7,7 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 ### Added
 
 - An intro: "Click to Start", a countdown, a finger snap, and a pixel art character who flies past, walks in under a spotlight and stays beside the headline.
-- Buttons to skip and replay the intro. It plays once per browser session, and not at all for people who ask their device for less motion.
+- Buttons to skip and replay the intro. It waits for a click, and plays once per browser session.
 - A demo GIF and a diagram in the README, issue templates, and this changelog.
 
 ### Changed
