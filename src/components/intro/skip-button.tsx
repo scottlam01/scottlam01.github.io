@@ -1,0 +1,33 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+const SKIP_BUTTON_CLASS =
+  'fixed right-5 bottom-5 h-11 cursor-pointer rounded-[10px] px-3 text-sm text-ink-soft ' +
+  'transition-colors hover:text-gold focus-visible:text-gold md:right-8 md:bottom-8';
+
+interface SkipButtonProps {
+  onSkip: () => void;
+}
+
+/** Ends the intro. It takes focus when it appears, because the entrance button is gone then. */
+const SkipButton = ({ onSkip }: SkipButtonProps) => {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    buttonRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onSkip}
+      className={SKIP_BUTTON_CLASS}
+    >
+      Skip intro
+    </button>
+  );
+};
+
+export default SkipButton;

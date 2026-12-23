@@ -1,25 +1,18 @@
-import { Hero } from "@/components/hero/hero";
-import { Projects } from "@/components/projects";
-import { profile } from "@/content/site";
+import Hero from '../components/hero/hero';
+import SiteHeader from '../components/layout/site-header';
+import Projects from '../components/projects/projects';
 
-export default function Home() {
+/** The home page, and the only page: the header over the hero, then the projects. */
+const Home = () => {
   return (
     <>
-      <header className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 md:px-8">
-        <span className="font-medium">{profile.name}</span>
-        <nav className="flex gap-5">
-          <a href="#projects" className="text-link inline-flex h-11 items-center">
-            Projects
-          </a>
-          <a href={profile.github} className="text-link inline-flex h-11 items-center">
-            GitHub
-          </a>
-        </nav>
-      </header>
+      <SiteHeader />
       <main>
         <Hero />
         <Projects />
       </main>
     </>
   );
-}
+};
+
+export default Home;

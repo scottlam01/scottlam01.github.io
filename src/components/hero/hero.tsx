@@ -1,120 +1,125 @@
-"use client";
+'use client';
 
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import gsap from "gsap";
-import { ArrowDown, Pause, Play } from "lucide-react";
-import { profile } from "@/content/site";
-import { CLIPS } from "./clips";
-import { createStageState } from "./stage-state";
-import { useWalkIn } from "./use-walk-in";
+import { useEffect, useRef, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
+import { useReducedMotion } from '../../hooks/use-reduced-motion';
+import type { Scene } from '../../scene/create-scene';
+import Countdown from '../intro/countdown';
+import Entrance from '../intro/entrance';
+import SkipButton from '../intro/skip-button';
+import { useIntro } from '../intro/use-intro';
+import HeroStage from './hero-stage';
+import HeroText from './hero-text';
 
-// The 3D scene needs a browser, so leave it out of the prerendered HTML.
-const Stage = dynamic(() => import("./stage"), { ssr: false });
+// On phones the buttons are stacked, because side by side they would touch the character's feet
+const CONTROLS_CLASS =
+  'absolute right-5 bottom-5 flex flex-col items-end gap-1 ' +
+  'sm:flex-row sm:items-center md:right-8 md:bottom-8 md:gap-2';
+const REPLAY_BUTTON_CLASS =
+  'h-11 cursor-pointer rounded-[10px] px-1 text-sm text-ink-soft transition-colors ' +
+  'hover:text-gold focus-visible:text-gold sm:px-3';
+const PAUSE_BUTTON_CLASS =
+  'grid size-11 cursor-pointer place-items-center rounded-[10px] bg-raised text-ink ' +
+  'transition-colors hover:bg-raised-2';
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeToReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-export function Hero() {
+/** The first screen. The intro plays here, then the character idles next to the headline. */
+const Hero = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
-  const walkInRef = useRef<HTMLVideoElement>(null);
-  const idleRef = useRef<HTMLVideoElement>(null);
-  const stageRef = useRef(createStageState());
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const introRef = useRef<HTMLDivElement>(null);
+  const [scene, setScene] = useState<Scene | null>(null);
+  const { step, countdownNumber, start, skip, replay } = useIntro({
+    scene,
+    introRef,
+    headlineRef,
+  });
 
-  const prefersLessMotion = useSyncExternalStore(
-    subscribeToReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => false,
-  );
-  // Null until the visitor presses the button, so their system setting decides first.
-  const [pausedByVisitor, setPausedByVisitor] = useState<boolean | null>(null);
-  const [onScreen, setOnScreen] = useState(false);
-  const paused = pausedByVisitor ?? prefersLessMotion;
-  const playing = onScreen && !paused;
+  // Null until the visitor presses pause or play, so their system setting decides first
+  const prefersReducedMotion = useReducedMotion();
+  const [isPausedByVisitor, setIsPausedByVisitor] = useState<boolean | null>(null);
+  const [isOnScreen, setIsOnScreen] = useState(true);
+  const isPaused = isPausedByVisitor ?? prefersReducedMotion;
 
+  // Notice when the hero scrolls out of view
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
-    if (sectionRef.current) observer.observe(sectionRef.current);
+    if (!sectionRef.current) {
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setIsOnScreen(entry.isIntersecting));
+    observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
 
-  // Each landing foot sends a small hop through the headline, starting on his side.
-  const hopHeadline = useCallback(() => {
-    const words = headlineRef.current?.querySelectorAll("[data-word]");
-    if (!words) return;
-    const stagger = { each: 0.018, from: "end" } as const;
-    gsap
-      .timeline()
-      .to(words, { y: -5, duration: 0.12, ease: "power2.out", stagger })
-      .to(words, { y: 0, duration: 0.3, ease: "power2.in", stagger }, 0.12);
-  }, []);
+  // Stop the scene's clock when nobody can see it, or when the visitor paused it
+  useEffect(() => {
+    scene?.setPaused(isPaused || !isOnScreen);
+  }, [scene, isPaused, isOnScreen]);
 
-  useWalkIn({ walkInRef, idleRef, stageRef, playing, onFootstep: hopHeadline });
+  // A replay always moves, even if the scene was paused
+  const handleReplay = () => {
+    setIsPausedByVisitor(null);
+    replay();
+  };
+
+  const isEntrance = step === 'entrance' || step === 'starting';
+  const isDone = step === 'done';
 
   return (
     <section
       ref={sectionRef}
-      className="relative isolate h-[calc(100svh-64px)] min-h-[640px] overflow-hidden"
+      data-hero
+      className="hero relative isolate min-h-[max(100svh,640px)] overflow-hidden"
     >
-      <div className="absolute inset-0 -z-10" aria-hidden="true">
-        <Stage
-          walkInRef={walkInRef}
-          idleRef={idleRef}
-          stageRef={stageRef}
-          playing={playing}
-          paused={paused}
-        />
-        {/* Sources for the 3D scene. They stay rendered because Safari stops hidden videos. */}
-        <div className="pointer-events-none absolute top-0 left-0 size-px overflow-hidden opacity-0">
-          <video ref={walkInRef} src={CLIPS.walkIn} muted playsInline preload="auto" tabIndex={-1} />
-          <video ref={idleRef} src={CLIPS.idle} muted playsInline loop preload="auto" tabIndex={-1} />
-        </div>
-      </div>
-
-      <div className="mx-auto h-full max-w-[1440px] px-5 pt-8 md:px-8 md:pt-[13svh]">
-        <h1
-          ref={headlineRef}
-          className="max-w-[15ch] text-[40px] leading-[1.04] font-medium tracking-[-0.03em] md:max-w-[12ch] md:text-[clamp(44px,5vw,76px)]"
-        >
-          {profile.headline.split(" ").map((word, index) => (
-            <span key={index}>
-              <span data-word className="inline-block">
-                {word}
-              </span>{" "}
-            </span>
-          ))}
-        </h1>
-        <p className="mt-5 max-w-[40ch] leading-relaxed text-ink-soft md:mt-6 md:text-lg">
-          {profile.intro}
-        </p>
-        <div className="mt-6 flex items-center gap-5 md:mt-8">
-          <a
-            href="#projects"
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-ink px-5 font-medium text-paper transition-colors hover:bg-ink-soft"
-          >
-            See projects
-            <ArrowDown size={18} strokeWidth={1.5} aria-hidden="true" />
-          </a>
-          <a href={profile.linkedin} className="text-link inline-flex h-11 items-center">
-            LinkedIn
-          </a>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => setPausedByVisitor(!paused)}
-        aria-label={paused ? "Play animation" : "Pause animation"}
-        className="absolute right-5 bottom-5 grid size-11 cursor-pointer place-items-center rounded-[10px] bg-raised text-ink transition-colors hover:bg-white md:right-8 md:bottom-8"
+      <HeroStage
+        stageRef={sectionRef}
+        headlineRef={headlineRef}
+        detailsRef={detailsRef}
+        onSceneChange={setScene}
       >
-        {paused ? <Play size={18} strokeWidth={1.5} /> : <Pause size={18} strokeWidth={1.5} />}
-      </button>
+        <HeroText headlineRef={headlineRef} detailsRef={detailsRef} />
+      </HeroStage>
+
+      {/* Everything beside this element is inert while the intro is on */}
+      <div ref={introRef}>
+        {isEntrance && (
+          <Entrance
+            isLit={step === 'starting'}
+            shouldRoam={!prefersReducedMotion}
+            onStart={start}
+          />
+        )}
+        {step === 'countdown' && <Countdown currentNumber={countdownNumber} />}
+        {(step === 'countdown' || step === 'scene') && <SkipButton onSkip={skip} />}
+      </div>
+
+      {isDone && (
+        <div className={CONTROLS_CLASS}>
+          {!prefersReducedMotion && (
+            <button
+              type="button"
+              onClick={handleReplay}
+              className={REPLAY_BUTTON_CLASS}
+            >
+              Replay intro
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsPausedByVisitor(!isPaused)}
+            aria-label={isPaused ? 'Play animation' : 'Pause animation'}
+            className={PAUSE_BUTTON_CLASS}
+          >
+            {isPaused ? (
+              <Play size={18} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Pause size={18} strokeWidth={1.5} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      )}
     </section>
   );
-}
+};
+
+export default Hero;

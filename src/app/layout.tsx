@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import { Bebas_Neue, Space_Grotesk } from "next/font/google";
 import { profile } from "@/content/site";
+import { INTRO_VISIT_SCRIPT } from '../components/intro/intro-visit';
 import "./globals.css";
 
-const schibstedGrotesk = Schibsted_Grotesk({
-  variable: "--font-schibsted",
-  subsets: ["latin"],
+// Headings and text
+const spaceGrotesk = Space_Grotesk({
+  variable: '--font-space-grotesk',
+  subsets: ['latin'],
+});
+
+// The entrance: "Click to Start" and the countdown
+const bebasNeue = Bebas_Neue({
+  variable: '--font-bebas-neue',
+  subsets: ['latin'],
+  weight: '400',
 });
 
 export const metadata: Metadata = {
@@ -16,7 +25,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${schibstedGrotesk.variable} antialiased`}>
+    // The script below adds an attribute before React starts, so React must not report it
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${bebasNeue.variable} antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Runs before the first paint, so returning visitors never see the entrance flash */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_VISIT_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

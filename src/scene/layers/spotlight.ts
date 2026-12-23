@@ -1,0 +1,217 @@
+import type { GradientStops } from '../canvas-tools';
+import { drawGlow, fillOval, getContext, getLayeredOpacity } from '../canvas-tools';
+import { DUST_COLOR } from '../colors';
+import { EDGE_PADDING, LIGHT_DETAIL } from '../constants';
+import { noise } from '../random';
+import type { SceneSize } from '../scene-size';
+
+// The lamp hangs just above the screen and follows him most of the way, so the beam leans
+const LAMP_Y = EDGE_PADDING - 2;
+const SHADOW_LAMP_Y = EDGE_PADDING + 9;
+const LAMP_FOLLOWS = 0.8;
+
+// The beam: half its width at the lamp, and how much wider it is at the floor.
+// It is drawn in strips this high, and fades out around the floor.
+const BEAM_TOP_WIDTH = 5;
+const BEAM_SPREAD = 66;
+const BEAM_STRIP_HEIGHT = 0.5;
+const BEAM_BELOW_FLOOR = 16;
+const BEAM_FADE_ABOVE_FLOOR = 14;
+const BEAM_PROFILE_WIDTH = 256;
+
+const POOL_RADIUS_X = 84;
+const POOL_RADIUS_Y = 24;
+const POOL_STOPS: GradientStops = [
+  [0, 'rgba(255,206,120,.62)'],
+  [0.35, 'rgba(250,190,95,.46)'],
+  [0.7, 'rgba(229,181,68,.14)'],
+  [1, 'rgba(229,181,68,0)'],
+];
+const LAMP_STOPS: GradientStops = [
+  [0, 'rgba(255,240,205,.75)'],
+  [0.4, 'rgba(255,214,130,.22)'],
+  [1, 'rgba(255,214,130,0)'],
+];
+
+const DUST_COUNT = 18;
+
+// His shadow is several flat copies of his drawing that fan out from his feet
+const SHADOW_COPIES = 11;
+const SHADOW_FLATNESS = 0.26;
+const SHADOW_SWAY_ANGLE = 2.4;
+
+// Two dark ovals where his shoes meet the floor
+const SHOE_SHADOWS = [
+  { radiusX: 15, radiusY: 3, opacity: 0.18 },
+  { radiusX: 11, radiusY: 2, opacity: 0.4 },
+];
+
+/** Paints one row of the beam: bright in the middle, fading out at both sides. */
+export function createBeamProfile(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = BEAM_PROFILE_WIDTH;
+  canvas.height = 1;
+  const context = getContext(canvas);
+  const imageData = context.createImageData(BEAM_PROFILE_WIDTH, 1);
+  const middle = (BEAM_PROFILE_WIDTH - 1) / 2;
+
+  for (let x = 0; x < BEAM_PROFILE_WIDTH; x++) {
+    const fromMiddle = Math.abs(x - middle) / middle;
+    const opacity = (1 - fromMiddle * fromMiddle) ** 2;
+    const color = [255, 218 - 26 * fromMiddle, 150 - 50 * fromMiddle, 255 * opacity];
+    imageData.data.set(color, x * 4);
+  }
+  context.putImageData(imageData, 0, 0);
+  return canvas;
+}
+
+// Where the lamp is while it lights this spot on the floor
+function getLampX(size: SceneSize, floorX: number): number {
+  return size.middleX + (floorX - size.middleX) * LAMP_FOLLOWS;
+}
+
+/**
+ * Draws the beam, the pool of light on the floor, the lamp and the dust in the light.
+ * `time` counts from the moment the light came on, and `floorX` is where it points.
+ */
+export function drawSpotlight(
+  context: CanvasRenderingContext2D,
+  size: SceneSize,
+  beamProfile: HTMLCanvasElement,
+  time: number,
+  floorX: number,
+): void {
+  const { floorY } = size;
+  const lampX = getLampX(size, floorX);
+  const beamHeight = floorY - LAMP_Y;
+
+  // It warms up quickly, then keeps a slight shimmer
+  const strength = Math.min(1, 0.25 + time / 14) * (0.98 + 0.02 * Math.sin(time * 0.7));
+
+  // The beam, strip by strip
+  const beamEnd = floorY + BEAM_BELOW_FLOOR;
+  for (let y = LAMP_Y; y < beamEnd; y += BEAM_STRIP_HEIGHT) {
+    const progress = (y - LAMP_Y) / beamHeight;
+    const halfWidth = BEAM_TOP_WIDTH + BEAM_SPREAD * progress;
+    const x = lampX + (floorX - lampX) * progress;
+    let opacity = strength * (0.34 - 0.17 * Math.min(1, progress));
+    if (y > floorY - BEAM_FADE_ABOVE_FLOOR) {
+      const fadeLength = BEAM_BELOW_FLOOR + BEAM_FADE_ABOVE_FLOOR;
+      opacity *= Math.max(0, (beamEnd - y) / fadeLength) ** 1.4;
+    }
+    context.globalAlpha = opacity;
+    context.drawImage(beamProfile, x - halfWidth, y, 2 * halfWidth, BEAM_STRIP_HEIGHT);
+  }
+
+  // The pool on the floor, and the lamp
+  const pool = { x: floorX, y: floorY, radiusX: POOL_RADIUS_X, radiusY: POOL_RADIUS_Y };
+  drawGlow(context, { ...pool, opacity: strength }, POOL_STOPS);
+  const lamp = { x: lampX, y: LAMP_Y, radiusX: 26, radiusY: 20 };
+  drawGlow(context, { ...lamp, opacity: strength }, LAMP_STOPS);
+
+  // Dust that sinks slowly, sways, and glints
+  context.fillStyle = DUST_COLOR;
+  for (let i = 0; i < DUST_COUNT; i++) {
+    const fallen = noise(i, 31) * 400 + time * (0.12 + 0.2 * noise(i, 32));
+    const y = LAMP_Y + 16 + (fallen % (beamHeight - 24));
+    const progress = (y - LAMP_Y) / beamHeight;
+    const sway = Math.sin(noise(i, 33) * 6.3 + time * 0.035) * 0.62;
+    const halfWidth = BEAM_TOP_WIDTH + BEAM_SPREAD * progress;
+    const x = lampX + (floorX - lampX) * progress + sway * halfWidth;
+    const radius = 0.35 + 0.3 * (i % 3);
+    context.globalAlpha = strength * (0.25 + 0.3 * Math.sin(i * 1.7 + time * 0.12) ** 2);
+    fillOval(context, x, y, radius, radius);
+  }
+
+  fadeOutAtBottom(context, size);
+}
+
+// On phones he stands so low that the pool would be cut off, so fade it out instead
+function fadeOutAtBottom(context: CanvasRenderingContext2D, size: SceneSize) {
+  const stageBottom = size.height - EDGE_PADDING;
+  if (stageBottom - size.floorY >= POOL_RADIUS_Y) {
+    return;
+  }
+  const fade = context.createLinearGradient(0, size.floorY, 0, stageBottom);
+  fade.addColorStop(0, '#0000');
+  fade.addColorStop(1, '#000');
+  context.save();
+  context.globalCompositeOperation = 'destination-out';
+  context.globalAlpha = 1;
+  context.fillStyle = fade;
+  context.fillRect(0, size.floorY, size.width, size.height - size.floorY);
+  context.restore();
+}
+
+export interface FloorShadow {
+  image: HTMLImageElement;
+  frame: { index: number; width: number; height: number };
+  x: number;
+  /** The column of the drawing that sits at `x`, and the row that touches the floor. */
+  middleColumn: number;
+  feetRow: number;
+  /** How far off the floor he is. The higher, the softer the shadow. */
+  height: number;
+  strength: number;
+}
+
+/**
+ * Draws a shadow on the floor by taking light away there. The copies fan out, so it is sharp
+ * at the feet and soft at the head.
+ */
+export function drawFloorShadow(
+  context: CanvasRenderingContext2D,
+  size: SceneSize,
+  shadow: FloorShadow,
+): void {
+  const { frame, x, height } = shadow;
+  const { floorY } = size;
+
+  // The shadow points away from the lamp, plus a fixed lean to the left. Without the lean it
+  // would look like a reflection when he stands still.
+  const lampX = getLampX(size, x);
+  const lean = ((x - lampX) / (floorY - SHADOW_LAMP_Y)) * 1.3 - 0.42;
+
+  context.save();
+  context.globalCompositeOperation = 'destination-out';
+  context.globalAlpha = getLayeredOpacity(shadow.strength, SHADOW_COPIES);
+  for (let i = 0; i < SHADOW_COPIES; i++) {
+    // From -1 for the leftmost copy to 1 for the rightmost
+    const fan = (i / (SHADOW_COPIES - 1) - 0.5) * 2;
+    const skew = lean + fan * (0.1 + height * 0.002);
+    const flatness = SHADOW_FLATNESS + 0.02 * Math.cos(i * SHADOW_SWAY_ANGLE);
+    const drift = height * 0.12;
+    const driftY = Math.sin(i * SHADOW_SWAY_ANGLE) * drift * 0.3;
+
+    // Lay the drawing flat on the floor: flipped, squashed and leaning
+    context.setTransform(
+      LIGHT_DETAIL,
+      0,
+      -skew * LIGHT_DETAIL,
+      -flatness * LIGHT_DETAIL,
+      LIGHT_DETAIL * (x + fan * drift),
+      LIGHT_DETAIL * (floorY + 1 + driftY),
+    );
+    context.drawImage(
+      shadow.image,
+      frame.index * frame.width,
+      0,
+      frame.width,
+      frame.height,
+      -shadow.middleColumn,
+      -shadow.feetRow,
+      frame.width,
+      frame.height,
+    );
+  }
+
+  // Darken the floor right under his shoes when he stands on it
+  context.setTransform(LIGHT_DETAIL, 0, 0, LIGHT_DETAIL, 0, 0);
+  if (height === 0) {
+    for (const { radiusX, radiusY, opacity } of SHOE_SHADOWS) {
+      context.globalAlpha = opacity;
+      fillOval(context, x, floorY + 1, radiusX, radiusY);
+    }
+  }
+  context.restore();
+}
