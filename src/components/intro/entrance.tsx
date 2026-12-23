@@ -35,7 +35,6 @@ const NO_SCRIPT_STYLES = `
 interface EntranceProps {
   /** The visitor has clicked, so all the words light up. */
   isLit: boolean;
-  shouldRoam: boolean;
   onStart: () => void;
 }
 
@@ -54,7 +53,7 @@ function getCatchUp(speed: number) {
 }
 
 /** The start button: "Click to Start" in the dark, lit by a light that follows the pointer. */
-const Entrance = ({ isLit, shouldRoam, onStart }: EntranceProps) => {
+const Entrance = ({ isLit, onStart }: EntranceProps) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dimWordsRef = useRef<HTMLSpanElement>(null);
   const litWordsRef = useRef<HTMLSpanElement>(null);
@@ -65,7 +64,7 @@ const Entrance = ({ isLit, shouldRoam, onStart }: EntranceProps) => {
     const button = buttonRef.current;
     const dimWords = dimWordsRef.current;
     const litWords = litWordsRef.current;
-    if (!shouldRoam || !button || !dimWords || !litWords) {
+    if (!button || !dimWords || !litWords) {
       return;
     }
 
@@ -128,7 +127,7 @@ const Entrance = ({ isLit, shouldRoam, onStart }: EntranceProps) => {
       gsap.ticker.remove(moveLight);
       resizeObserver.disconnect();
     };
-  }, [shouldRoam]);
+  }, []);
 
   const followPointer = (event: PointerEvent<HTMLButtonElement>) => {
     pointerRef.current = {

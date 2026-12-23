@@ -38,12 +38,7 @@
 
 html {
   color-scheme: dark;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
+  scroll-behavior: smooth;
 }
 
 /* The same black as the hero, so no line shows where the projects start */
@@ -212,13 +207,6 @@ html[data-intro='done'] .entrance {
     #000 25%,
     transparent 100%
   );
-}
-
-/* The light keeps still for people who ask for less motion, so light all the words instead */
-@media (prefers-reduced-motion: reduce) {
-  .entrance-words-lit {
-    mask-image: none;
-  }
 }
 
 /* Clicking or focusing the button lights all of it */

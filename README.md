@@ -41,7 +41,6 @@ src/
     intro/          Click to Start, countdown and skip button
     projects/       the projects section
     ui/             small shared parts
-  hooks/            shared React hooks
   scene/            draws the intro on canvas, without React
     layers/         one file for each thing it draws
 ```

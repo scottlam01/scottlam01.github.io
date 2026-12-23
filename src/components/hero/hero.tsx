@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { useReducedMotion } from '../../hooks/use-reduced-motion';
 import type { Scene } from '../../scene/create-scene';
 import Countdown from '../intro/countdown';
 import Entrance from '../intro/entrance';
@@ -35,12 +34,8 @@ const Hero = () => {
     headlineRef,
   });
 
-  // Null until the visitor starts the intro or presses pause or play. Until then, their system
-  // setting decides.
-  const prefersReducedMotion = useReducedMotion();
-  const [isPausedByVisitor, setIsPausedByVisitor] = useState<boolean | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
   const [isOnScreen, setIsOnScreen] = useState(true);
-  const isPaused = isPausedByVisitor ?? prefersReducedMotion;
 
   // Notice when the hero scrolls out of view
   useEffect(() => {
@@ -57,13 +52,9 @@ const Hero = () => {
     scene?.setPaused(isPaused || !isOnScreen);
   }, [scene, isPaused, isOnScreen]);
 
-  // Starting or replaying the intro always moves, even if the scene was paused
-  const handleStart = () => {
-    setIsPausedByVisitor(false);
-    start();
-  };
+  // A replay always moves, even if the scene was paused
   const handleReplay = () => {
-    setIsPausedByVisitor(false);
+    setIsPaused(false);
     replay();
   };
 
@@ -87,13 +78,7 @@ const Hero = () => {
 
       {/* Everything beside this element is inert while the intro is on */}
       <div ref={introRef}>
-        {isEntrance && (
-          <Entrance
-            isLit={step === 'starting'}
-            shouldRoam={!prefersReducedMotion}
-            onStart={handleStart}
-          />
-        )}
+        {isEntrance && <Entrance isLit={step === 'starting'} onStart={start} />}
         {step === 'countdown' && <Countdown currentNumber={countdownNumber} />}
         {(step === 'countdown' || step === 'scene') && <SkipButton onSkip={skip} />}
       </div>
@@ -105,7 +90,7 @@ const Hero = () => {
           </button>
           <button
             type="button"
-            onClick={() => setIsPausedByVisitor(!isPaused)}
+            onClick={() => setIsPaused(!isPaused)}
             aria-label={isPaused ? 'Play animation' : 'Pause animation'}
             className={PAUSE_BUTTON_CLASS}
           >

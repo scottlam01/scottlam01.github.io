@@ -28,20 +28,17 @@ const Projects = () => {
   // content is readable even if this never runs.
   useGSAP(
     () => {
-      // Visitors who ask for less motion get the tiles already in place
-      gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-        const tiles = gsap.utils.toArray<HTMLElement>('[data-tile]', gridRef.current);
+      const tiles = gsap.utils.toArray<HTMLElement>('[data-tile]', gridRef.current);
 
-        // Give each tile its own trigger, so it moves when it comes into view
-        for (const tile of tiles) {
-          gsap.from(tile, {
-            y: TILE_START_OFFSET,
-            duration: TILE_MOVE_SECONDS,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: tile, start: TILE_SCROLL_START },
-          });
-        }
-      });
+      // Give each tile its own trigger, so it moves when it comes into view
+      for (const tile of tiles) {
+        gsap.from(tile, {
+          y: TILE_START_OFFSET,
+          duration: TILE_MOVE_SECONDS,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: tile, start: TILE_SCROLL_START },
+        });
+      }
     },
     { scope: gridRef },
   );
