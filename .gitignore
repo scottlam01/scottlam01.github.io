@@ -4,6 +4,12 @@
 !.env.example
 *.pem
 *.key
+*.p12
+*.pfx
+
+# Original recordings, which are large and private
+*.mov
+*.MOV
 
 # Dependencies
 node_modules/
