@@ -1,0 +1,20 @@
+name: Hard to use or read
+description: Something that gets in the way with a keyboard, screen reader, zoom or less motion
+title: "[Accessibility]: "
+labels: ["accessibility"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for letting me know. Issues are public, so please leave out personal details.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What got in the way?
+      description: Say where on the page it was and what you were trying to do.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Browser and any tools you use
+      placeholder: Firefox with NVDA
