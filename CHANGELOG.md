@@ -4,6 +4,12 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-24
+
+### Changed
+
+- The code now follows Google's TypeScript style guide. The site looks and works the same.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
