@@ -52,9 +52,13 @@ body {
   background: color-mix(in srgb, var(--color-purple) 40%, transparent);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 3px;
+/* The gold ring for people using a keyboard. It sits in the base layer so that a class on an
+   element can turn it off. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
 }
 
 .text-link {

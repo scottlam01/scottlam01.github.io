@@ -4,6 +4,10 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Phones no longer show a gold box around the headline or the "Skip intro" button.
+
 ## [0.3.0] - 2026-12-23
 
 ### Changed

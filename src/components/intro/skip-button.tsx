@@ -2,9 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 
+// Focus moves here on its own, and some phones would draw the gold ring for that. So touch screens
+// don't get the ring.
 const SKIP_BUTTON_CLASS =
   'fixed right-5 bottom-5 h-11 cursor-pointer rounded-[10px] px-3 text-sm text-ink-soft ' +
-  'transition-colors hover:text-gold focus-visible:text-gold md:right-8 md:bottom-8';
+  'transition-colors hover:text-gold focus-visible:text-gold md:right-8 md:bottom-8 ' +
+  'pointer-coarse:outline-none';
 
 interface SkipButtonProps {
   onSkip: () => void;
