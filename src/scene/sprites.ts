@@ -21,6 +21,7 @@ export interface Sprite {
   width: number;
 }
 
+/** Every sprite sheet of the scene, by name. */
 export type SpriteSet = Record<keyof typeof SPRITE_URLS, Sprite>;
 
 /** Loads and decodes every sprite sheet of the scene. */
@@ -44,7 +45,7 @@ async function loadSprite(url: string): Promise<Sprite> {
   image.src = url;
   try {
     await image.decode();
-  } catch (error) {
+  } catch (error: unknown) {
     throw new Error(`Failed to load the sprite ${url}: ${String(error)}`);
   }
 

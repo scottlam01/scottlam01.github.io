@@ -5,7 +5,7 @@ const COPY_SPREAD_ANGLE = 2.4;
 const SOFT_COPY_COUNT = 22;
 
 /** Color stops of a gradient: where each color sits, from 0 to 1. */
-export type GradientStops = readonly (readonly [position: number, color: string])[];
+export type GradientStops = ReadonlyArray<readonly [position: number, color: string]>;
 
 /** Gets the drawing tools of a canvas. */
 export function getContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -67,6 +67,7 @@ export function getLayeredOpacity(opacity: number, copyCount: number): number {
   return 1 - (1 - opacity) ** (1 / copyCount);
 }
 
+/** A spare canvas that holds a one-color copy of a drawing. */
 export interface Silhouette {
   /** Fills the silhouette with one drawing of a sprite sheet, in one flat color. */
   trace(image: HTMLImageElement, frameIndex: number, frameSize: number, color: string): void;

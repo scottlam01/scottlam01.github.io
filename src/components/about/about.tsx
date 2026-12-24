@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import { profile, quickFacts } from '../../content/site';
-import ExternalLink from '../ui/external-link';
-import IdBadge from './id-badge';
+import { ExternalLink } from '../ui/external-link';
+import { IdBadge } from './id-badge';
 
 // The badge can be dragged over the text, so on large screens its box covers the whole section
 const BADGE_CLASS =
@@ -9,7 +10,7 @@ const HEADING_CLASS =
   'text-[32px] leading-tight font-medium tracking-[-0.02em] md:text-[44px]';
 
 /** The section about Scott: a summary, the ID badge and the quick facts. */
-const About = () => {
+export function About(): ReactNode {
   return (
     // One column on phones and upright tablets, three from large screens up
     <section
@@ -43,6 +44,4 @@ const About = () => {
       </div>
     </section>
   );
-};
-
-export default About;
+}

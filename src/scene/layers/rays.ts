@@ -47,7 +47,8 @@ const HOLE_STOPS: GradientStops = [
   [1, 'rgba(0,0,0,0)'],
 ];
 
-interface Ray {
+/** One ray of light through the fingers. */
+export interface Ray {
   angle: number;
   halfWidth: number;
   power: number;

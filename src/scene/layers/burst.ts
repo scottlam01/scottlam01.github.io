@@ -38,6 +38,7 @@ const SPARK_STOPS: GradientStops = [
   [1, 'rgba(229,181,68,0)'],
 ];
 
+/** A streak of light that shoots away from the spark. */
 export interface Ray {
   angle: number;
   width: number;
@@ -47,6 +48,7 @@ export interface Ray {
   color: string;
 }
 
+/** A small star that blinks once. */
 export interface Twinkle {
   x: number;
   y: number;

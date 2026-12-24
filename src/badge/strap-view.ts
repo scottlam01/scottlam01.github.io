@@ -29,6 +29,7 @@ const OUT_OF_VIEW = 8;
 const FAR_HALF = { direction: 1, ownTwist: -0.22 };
 const NEAR_HALF = { direction: -1, ownTwist: 0.16 };
 
+/** The strap on the page. */
 export interface StrapView {
   canvas: HTMLCanvasElement;
   resize(size: BadgeSize): void;

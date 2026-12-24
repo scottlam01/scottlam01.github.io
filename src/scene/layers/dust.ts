@@ -72,7 +72,7 @@ const STAR_LENGTH = 3;
 const STAR_OPACITY = 0.7;
 
 /** A grain that stays in the air and ends up in the beam. */
-interface Mote extends MotePath {
+export interface Mote extends MotePath {
   size: number;
   glowRadius: number;
   twinkleSpeed: number;
@@ -80,7 +80,7 @@ interface Mote extends MotePath {
 }
 
 /** One pixel of the hand. */
-interface Grain extends GrainPath {
+export interface Grain extends GrainPath {
   column: number;
   row: number;
   /** Its colors from the hand to gold. The first one is its color in the hand drawing. */
@@ -92,6 +92,7 @@ interface Grain extends GrainPath {
   mote: Mote | null;
 }
 
+/** All the dust that the hand turns into, and the glow of one mote. */
 export interface Dust {
   grains: Grain[];
   glow: HTMLCanvasElement;

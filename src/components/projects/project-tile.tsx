@@ -1,16 +1,17 @@
+import type { ReactNode } from 'react';
 import Image from 'next/image';
 import type { Project } from '../../content/site';
-import ExternalLink from '../ui/external-link';
-import Tile from './tile';
+import { ExternalLink } from '../ui/external-link';
+import { Tile } from './tile';
 
-interface ProjectTileProps {
+export interface ProjectTileProps {
   project: Project;
   className: string;
   imageClassName: string;
 }
 
 /** One project: its screenshot, what it does, and links to the live site and the code. */
-const ProjectTile = ({ project, className, imageClassName }: ProjectTileProps) => {
+export function ProjectTile({ project, className, imageClassName }: ProjectTileProps): ReactNode {
   return (
     <Tile className={className}>
       {/* The screenshot fills this box, and imageClassName sets the box's shape */}
@@ -33,6 +34,4 @@ const ProjectTile = ({ project, className, imageClassName }: ProjectTileProps) =
       </div>
     </Tile>
   );
-};
-
-export default ProjectTile;
+}

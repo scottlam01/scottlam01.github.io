@@ -3,26 +3,33 @@ import { CARD_HEIGHT, CLIP_ABOVE_CARD } from './constants';
 
 // The strap is a chain of points. The last strap point sits at the top of the clip, and one more
 // point inside the card makes the card swing.
+/** The number of the strap point at the top of the clip. */
 export const CLIP_POINT = 11;
+/** The number of the point inside the card. */
 export const CARD_POINT = 12;
+/** How many points the chain has. */
 export const POINT_COUNT = 13;
 
 // Where the point inside the card is, as a share of the card's height
 const CARD_POINT_DEPTH = 0.68;
 
 // How easily the points move: strap points are light with a value of 1, and the card is heavy
+/** How easily the clip moves. */
 export const CLIP_MOBILITY = 0.12;
+/** How easily the card moves. */
 export const CARD_MOBILITY = 0.05;
 
-// The swinging is worked out in small steps of this many seconds, so that it stays stable
-export const STEP_SECONDS = 1 / 480;
+/** The length of one step in seconds. Small steps keep the swinging stable. */
+export const STEP_SECONDS: number = 1 / 480;
 
 /** How the badge falls, in art pixels per second squared. */
 export const GRAVITY = 3600;
 
 // The strap stretches like a spring that bounces this many times a second
 const STRAP_BOUNCES = 3.1;
-export const SPRING_STRENGTH = (2 * Math.PI * STRAP_BOUNCES) ** 2;
+
+/** How strongly the strap pulls back when it is stretched. */
+export const SPRING_STRENGTH: number = (2 * Math.PI * STRAP_BOUNCES) ** 2;
 
 /** A place in the container, in CSS pixels. */
 export interface Point {
@@ -30,15 +37,15 @@ export interface Point {
   y: number;
 }
 
-// The spot of the card that is in the hand, along and across the card as shares of its rod
-interface CardGrip {
+/** The spot of the card that is in the hand, along and across the card as shares of its rod. */
+export interface CardGrip {
   hand: Point;
   along: number;
   across: number;
 }
 
-// The strap point that is in the hand
-interface StrapGrip {
+/** The strap point that is in the hand. */
+export interface StrapGrip {
   hand: Point;
   pointIndex: number;
   /** From the hand to the strap point when it was grabbed. */

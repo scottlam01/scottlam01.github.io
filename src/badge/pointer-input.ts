@@ -16,7 +16,8 @@ const AREA_STYLE =
   'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;' +
   '-webkit-tap-highlight-color:transparent;';
 
-interface PointerInputOptions {
+/** What the presses need to know about the badge. */
+export interface PointerInputOptions {
   /** The element that the badge fills. */
   root: HTMLElement;
   swing: Swing;
@@ -24,6 +25,7 @@ interface PointerInputOptions {
   onTap: (direction: 1 | -1) => void;
 }
 
+/** The areas that take presses, and where the mouse is. */
 export interface PointerInput {
   /** Unseen areas over the card and the strap that can be grabbed. */
   cardArea: HTMLElement;

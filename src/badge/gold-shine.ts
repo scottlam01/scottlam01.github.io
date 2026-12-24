@@ -29,6 +29,9 @@ const NOD_SHARE = 0.45;
 const SWING_SHARE = 0.9;
 const FLIP_SHARE = 0.8;
 
+// The colors are packed as soon as this file loads, so this has to come before them
+const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+
 // The colors for each step of light, and stronger ones for the edge of the card
 const CARD_LIGHT = [
   0,
@@ -51,6 +54,7 @@ const CORNER_SPACE = 5;
 const LONGEST_GLINT_ARM = 3;
 const GLINT_COLORS = { middle: CREAM, arm: PALE_GOLD, tip: GOLD };
 
+/** The gold light on the card, and the glints on its edge. */
 export interface GoldShine {
   /** The light on the card. */
   light: HTMLCanvasElement;
@@ -96,7 +100,11 @@ export function createGoldShine(): GoldShine {
   };
 }
 
+// Packs a color such as #ffd66e with an opacity from 0 to 1
 function packLight(color: string, opacity: number): number {
+  if (!HEX_COLOR_PATTERN.test(color)) {
+    throw new Error(`"${color}" is not a color with six hex digits.`);
+  }
   const red = parseInt(color.slice(1, 3), 16);
   const green = parseInt(color.slice(3, 5), 16);
   const blue = parseInt(color.slice(5, 7), 16);
@@ -107,8 +115,8 @@ function packLight(color: string, opacity: number): number {
 }
 
 // Picks the set of colors for each pixel of the card, or null where there is no card
-function createLightColors(): (number[] | null)[] {
-  const lightColors: (number[] | null)[] = [];
+function createLightColors(): Array<number[] | null> {
+  const lightColors: Array<number[] | null> = [];
   for (let y = 0; y < CARD_HEIGHT; y++) {
     for (let x = 0; x < CARD_WIDTH; x++) {
       const isInside =
@@ -137,7 +145,7 @@ function getShiftGoal(pose: BadgePose): number {
 
 function drawBand(
   pixels: Uint32Array,
-  lightColors: (number[] | null)[],
+  lightColors: Array<number[] | null>,
   topX: number,
   direction: number,
 ) {

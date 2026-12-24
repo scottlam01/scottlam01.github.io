@@ -8,7 +8,7 @@ import type { Scene } from '../../scene/create-scene';
 const CANVAS_CLASS = 'pointer-events-none invisible absolute';
 const PIXEL_CANVAS_CLASS = `${CANVAS_CLASS} [image-rendering:pixelated]`;
 
-interface HeroStageProps {
+export interface HeroStageProps {
   /** The element that the scene fills. */
   stageRef: RefObject<HTMLElement | null>;
   headlineRef: RefObject<HTMLElement | null>;
@@ -19,12 +19,12 @@ interface HeroStageProps {
 }
 
 /** The canvases of the hero, stacked around the text so that the light falls on the words. */
-const HeroStage = ({
+export function HeroStage({
   stageRef,
   headlineRef,
   onSceneChange,
   children,
-}: HeroStageProps) => {
+}: HeroStageProps): ReactNode {
   const wallRef = useRef<HTMLCanvasElement>(null);
   const burstRef = useRef<HTMLCanvasElement>(null);
   const lightRef = useRef<HTMLCanvasElement>(null);
@@ -75,6 +75,4 @@ const HeroStage = ({
       <canvas ref={dustRef} aria-hidden="true" className={CANVAS_CLASS} />
     </>
   );
-};
-
-export default HeroStage;
+}

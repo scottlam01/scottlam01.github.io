@@ -5,7 +5,7 @@ const SEEN_VALUE = 'yes';
  * Runs in the page's head before the first paint, so that visitors who have seen the intro in
  * this session get the finished page without a flash.
  */
-export const INTRO_VISIT_SCRIPT = `(function () {
+export const INTRO_VISIT_SCRIPT: string = `(function () {
   var isSeen = false;
   try {
     isSeen = sessionStorage.getItem('${SEEN_KEY}') === '${SEEN_VALUE}';

@@ -153,6 +153,7 @@ function createEmbers(): Ember[] {
 /** Small spare canvases, each half as large as the one before it. */
 export type Bloom = CanvasRenderingContext2D[];
 
+/** Makes the empty canvases for the bloom. Do it once. */
 export function createBloom(): Bloom {
   return BLOOM_DETAILS.map(() => getContext(document.createElement('canvas')));
 }
@@ -282,7 +283,8 @@ function drawStreak(
   const reach = getRayReach(size, ray, time);
   if (reach) {
     const { back, front, fade } = reach;
-    const shape = { angle: ray.angle, back, front, halfWidth: (ray.width + 0.35) * fade, widest: 0.6 };
+    const halfWidth = (ray.width + 0.35) * fade;
+    const shape = { angle: ray.angle, back, front, halfWidth, widest: 0.6 };
     drawNeedle(context, size, shape, ray.color, 0.35 + 0.65 * fade);
   }
 }
@@ -354,8 +356,8 @@ function drawArc(
   arc: { radius: number; middle: number; half: number; width: number; pointed: number },
   color: string,
 ) {
-  const outer: [number, number][] = [];
-  const inner: [number, number][] = [];
+  const outer: Array<[number, number]> = [];
+  const inner: Array<[number, number]> = [];
   for (let i = 0; i <= ARC_STEPS; i++) {
     const across = (i / ARC_STEPS) * 2 - 1;
     const angle = arc.middle + across * arc.half;
@@ -431,7 +433,13 @@ function drawSpikes(
     const front = spike.length * easeOut(progress);
     const back = spike.length * smooth((progress - 0.3) / 0.7) * 0.9;
     const halfWidth = (spike.width / 2) * (1 - progress * progress) + 0.2;
-    const shape = { angle: spike.angle, back, front: Math.max(back + 0.5, front), halfWidth, widest: 0.35 };
+    const shape = {
+      angle: spike.angle,
+      back,
+      front: Math.max(back + 0.5, front),
+      halfWidth,
+      widest: 0.35,
+    };
     drawNeedle(context, size, shape, spike.color, 1 - smooth((progress - 0.6) / 0.4));
   }
 }

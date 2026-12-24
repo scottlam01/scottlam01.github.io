@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
 // Focus moves here on its own, and some phones would draw the gold ring for that. So touch screens
 // don't get the ring.
@@ -9,12 +10,12 @@ const SKIP_BUTTON_CLASS =
   'transition-colors hover:text-gold focus-visible:text-gold md:right-8 md:bottom-8 ' +
   'pointer-coarse:outline-none';
 
-interface SkipButtonProps {
+export interface SkipButtonProps {
   onSkip: () => void;
 }
 
 /** Ends the intro. It takes focus when it appears, because the entrance button is gone then. */
-const SkipButton = ({ onSkip }: SkipButtonProps) => {
+export function SkipButton({ onSkip }: SkipButtonProps): ReactNode {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -31,6 +32,4 @@ const SkipButton = ({ onSkip }: SkipButtonProps) => {
       Skip intro
     </button>
   );
-};
-
-export default SkipButton;
+}

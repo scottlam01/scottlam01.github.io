@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Badge } from '../../badge/create-badge';
 import { createBadge } from '../../badge/create-badge';
 
@@ -20,13 +21,13 @@ const FLIP_BUTTON_CLASS =
   'focus-visible:bg-raised focus-visible:px-4 focus-visible:py-3 focus-visible:text-sm ' +
   'focus-visible:text-ink';
 
-interface IdBadgeProps {
+export interface IdBadgeProps {
   /** Gives the badge its size. It needs a height. */
   className: string;
 }
 
 /** An ID badge on a lanyard that visitors can drag, throw and flip. */
-const IdBadge = ({ className }: IdBadgeProps) => {
+export function IdBadge({ className }: IdBadgeProps): ReactNode {
   const containerRef = useRef<HTMLDivElement>(null);
   const [badge, setBadge] = useState<Badge | null>(null);
   const [side, setSide] = useState<keyof typeof SIDE_DESCRIPTIONS>('front');
@@ -69,9 +70,13 @@ const IdBadge = ({ className }: IdBadgeProps) => {
     if (!containerRef.current) {
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => setIsOnScreen(entry.isIntersecting));
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsOnScreen(entry.isIntersecting);
+    });
     observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   // Stop the badge's clock when nobody can see it
@@ -87,7 +92,13 @@ const IdBadge = ({ className }: IdBadgeProps) => {
         {/* The badge itself only works with a mouse or a finger. This is for everyone else. */}
         {badge && (
           <>
-            <button type="button" onClick={() => badge.flip()} className={FLIP_BUTTON_CLASS}>
+            <button
+              type="button"
+              onClick={() => {
+                badge.flip();
+              }}
+              className={FLIP_BUTTON_CLASS}
+            >
               Flip the badge
             </button>
             <p aria-live="polite" className="sr-only">
@@ -98,6 +109,4 @@ const IdBadge = ({ className }: IdBadgeProps) => {
       </div>
     </div>
   );
-};
-
-export default IdBadge;
+}

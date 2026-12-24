@@ -112,7 +112,7 @@ export function drawAlert(
   const popStep = Math.min(ALERT_HEIGHTS.length - 1, Math.floor(time * ALERT_POP_SPEED));
   const height = ALERT_HEIGHTS[popStep];
   const gapEnds = ALERT_DOT_HEIGHT + (popStep === 0 ? ALERT_SMALL_GAP : ALERT_TALL_GAP);
-  const pixels: { x: number; y: number }[] = [];
+  const pixels: Array<{ x: number; y: number }> = [];
   for (let row = 0; row < height; row++) {
     if (row >= ALERT_DOT_HEIGHT && row < gapEnds) {
       continue;

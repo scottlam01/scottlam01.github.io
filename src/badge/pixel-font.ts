@@ -1,6 +1,7 @@
 import { fillBox } from './pixel-art';
 
-interface Glyph {
+/** One letter of a font. */
+export interface Glyph {
   /** How many rows down the letter starts. */
   top: number;
   width: number;
@@ -13,7 +14,8 @@ export interface PixelFont {
   glyphs: Map<string, Glyph>;
 }
 
-interface TextOptions {
+/** What to write, and where. */
+export interface TextOptions {
   font: PixelFont;
   text: string;
   /** The left edge of the text, or its middle when it is centered. */
@@ -25,7 +27,7 @@ interface TextOptions {
 }
 
 /** Everyday text. Capitals are 7 pixels tall, and small letters 5. */
-export const TEXT_FONT = createFont(3, `
+export const TEXT_FONT: PixelFont = createFont(3, `
 A 0 .##./#..#/#..#/####/#..#/#..#/#..#
 B 0 ###./#..#/#..#/###./#..#/#..#/###.
 C 0 .##./#..#/#.../#.../#.../#..#/.##.
@@ -91,7 +93,7 @@ z 2 ####/..#./.#../#.../####
 `);
 
 /** Small print. Capitals are 6 pixels tall, and small letters 4. */
-export const SMALL_FONT = createFont(2, `
+export const SMALL_FONT: PixelFont = createFont(2, `
 A 0 .#./#.#/#.#/###/#.#/#.#
 B 0 ##./#.#/##./#.#/#.#/##.
 C 0 .##/#../#../#../#../.##
@@ -146,7 +148,7 @@ z 2 ###/.#./#../###
 `);
 
 /** Big letters with thick strokes, 10 pixels tall. It only has the letters that the card needs. */
-export const BIG_FONT = createFont(5, `
+export const BIG_FONT: PixelFont = createFont(5, `
 S 0 .#####./##...##/##...../###..../.#####./....###/.....##/.....##/##...##/.#####.
 L 0 ##..../##..../##..../##..../##..../##..../##..../##..../######/######
 W 0 ##..##..##/##..##..##/##..##..##/##..##..##/

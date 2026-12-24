@@ -123,7 +123,7 @@ function spreadDistance(distances: Float32Array, i: number, direction: number) {
  * Colors one hand drawing by the light that falls on it.
  * `curtainLight` is how much light bounces back off the curtain, from 0 to 1.
  */
-export function lightHand(
+function lightHand(
   surface: HandSurface,
   sparkBrightness: number,
   curtainLight: number,
@@ -180,6 +180,7 @@ export function getHandFrameIndex(frame: number): number {
   return Math.max(0, Math.min(HAND_FRAME_COUNT - 1, frameIndex));
 }
 
+/** The hand on its own canvas. */
 export interface HandLayer {
   /** Draws the whole hand, lit for this moment. */
   draw(frame: number): void;

@@ -67,6 +67,7 @@ const WAKE_CURL = 6;
 // The beam lights the motes down to just below the floor
 const LIGHT_ENDS = 1.1;
 
+/** A place on the stage, in pixels. */
 export interface Spot {
   x: number;
   y: number;

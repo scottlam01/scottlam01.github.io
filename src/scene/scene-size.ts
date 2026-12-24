@@ -34,6 +34,7 @@ const OVERSHOOT_SHARE = 0.25;
 // The burst was designed for a screen where the furthest corner is this far from the spark
 const BURST_DESIGN_REACH = 195;
 
+/** The sizes and places of everything on the stage. They are in pixels of the pixel art. */
 export interface SceneSize {
   /** The drawing area in pixels of the pixel art, with the padding on every side. */
   width: number;

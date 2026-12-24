@@ -22,6 +22,7 @@ interface LandingWord {
   dropHeight: number;
 }
 
+/** The words of the headline while they fall. */
 export interface HeadlineLayer {
   /** Measures the words again, after the text has moved. */
   measure(): void;

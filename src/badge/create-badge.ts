@@ -23,13 +23,15 @@ const ROOT_STYLE =
   'position:relative;width:100%;height:100%;pointer-events:none;' +
   'clip-path:inset(0 -100vw -100vh);';
 
-interface BadgeOptions {
+/** Where the badge hangs, and who hears about a flip. */
+export interface BadgeOptions {
   /** The element that the badge fills. Presses go through it, except on the card and strap. */
   container: HTMLElement;
   /** Runs at the start of every flip with the side that will show. */
   onSideChange?: (side: BadgeSide) => void;
 }
 
+/** The controls of a badge that hangs on the page. */
 export interface Badge {
   flip(): void;
   setPaused(isPaused: boolean): void;
@@ -126,7 +128,9 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
   resizeObserver.observe(root);
 
   return {
-    flip: () => flip(1),
+    flip() {
+      flip(1);
+    },
 
     setPaused(shouldPause) {
       isPaused = shouldPause;
@@ -153,7 +157,7 @@ async function loadCharacter(): Promise<HTMLImageElement> {
   image.src = CHARACTER_URL;
   try {
     await image.decode();
-  } catch (error) {
+  } catch (error: unknown) {
     throw new Error(`Failed to load the badge picture ${CHARACTER_URL}: ${String(error)}`);
   }
   return image;

@@ -99,7 +99,8 @@ export interface SceneCanvases {
   dust: HTMLCanvasElement;
 }
 
-interface SceneOptions {
+/** The parts of the page that the scene draws on and follows. */
+export interface SceneOptions {
   canvases: SceneCanvases;
   /** The element that the scene fills. */
   stage: HTMLElement;
@@ -109,6 +110,7 @@ interface SceneOptions {
   details: HTMLElement;
 }
 
+/** The controls of the scene. */
 export interface Scene {
   /** Loads the sprites and waits for the fonts. Calling it again returns the same promise. */
   load(): Promise<void>;

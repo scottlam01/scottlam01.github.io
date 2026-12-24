@@ -24,9 +24,10 @@ const EXTRA_STRAP_DRAG = 2.5;
 const JOINT_DRAG = 2.2;
 const JOINT_DRAG_SHARE = 0.8;
 
-// The resting sway: two slow waves together, in radians and seconds.
-// The length of the second wave is a share of the first one.
+// The resting sway: two slow waves together. The angle is in radians, and the length of the
+// second wave is a share of the first one.
 const SWAY_ANGLE = 0.72 * (Math.PI / 180);
+/** How long one sway to the left and right takes, in seconds. */
 export const SWAY_SECONDS = 3.6;
 const SECOND_WAVE = { strength: 0.4, duration: 0.61 };
 

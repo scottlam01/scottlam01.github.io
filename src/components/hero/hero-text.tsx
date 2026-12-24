@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { profile } from '../../content/site';
 
 const NAME_WORDS = profile.name.split(' ');
@@ -13,12 +13,12 @@ const ROLE_NAME_CLASS =
   'mt-1.5 mb-2.5 text-[clamp(25px,3.6vw,56px)] leading-[1.05] font-bold tracking-[-0.03em] ' +
   'text-ink';
 
-interface HeroTextProps {
+export interface HeroTextProps {
   headlineRef: RefObject<HTMLHeadingElement | null>;
 }
 
 /** The name across the whole screen, with the role in the bottom left corner. */
-const HeroText = ({ headlineRef }: HeroTextProps) => {
+export function HeroText({ headlineRef }: HeroTextProps): ReactNode {
   // Tell each letter where it stands, so that the light behind them all lines up.
   // globals.css reads the position from --letter-left.
   useEffect(() => {
@@ -38,7 +38,9 @@ const HeroText = ({ headlineRef }: HeroTextProps) => {
     for (const letter of letters) {
       observer.observe(letter);
     }
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, [headlineRef]);
 
   return (
@@ -76,6 +78,4 @@ const HeroText = ({ headlineRef }: HeroTextProps) => {
       </div>
     </>
   );
-};
-
-export default HeroText;
+}

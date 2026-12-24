@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import gsap from 'gsap';
 
 const START_LABEL = 'Click to Start';
@@ -32,7 +32,7 @@ const NO_SCRIPT_STYLES = `
   [data-hero-headline] { --beam: 1 !important; }
 `;
 
-interface EntranceProps {
+export interface EntranceProps {
   /** The visitor has clicked, so all the words light up. */
   isLit: boolean;
   onStart: () => void;
@@ -53,7 +53,7 @@ function getCatchUp(speed: number) {
 }
 
 /** The start button: "Click to Start" in the dark, lit by a light that follows the pointer. */
-const Entrance = ({ isLit, onStart }: EntranceProps) => {
+export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dimWordsRef = useRef<HTMLSpanElement>(null);
   const litWordsRef = useRef<HTMLSpanElement>(null);
@@ -69,8 +69,9 @@ const Entrance = ({ isLit, onStart }: EntranceProps) => {
     }
 
     // Both copies of each letter move together, so the lit one stays on the dim one
-    const letters = Array.from(dimWords.children, (dimLetter, i) => ({
-      copies: [dimLetter as HTMLElement, litWords.children[i] as HTMLElement],
+    const litLetters = litWords.querySelectorAll('span');
+    const letters = Array.from(dimWords.querySelectorAll('span'), (dimLetter, i) => ({
+      copies: [dimLetter, litLetters[i]],
       x: 0,
       y: 0,
       lift: 0,
@@ -183,6 +184,4 @@ const Entrance = ({ isLit, onStart }: EntranceProps) => {
       </button>
     </>
   );
-};
-
-export default Entrance;
+}

@@ -10,9 +10,12 @@ const LONGEST_FRAME = 1 / 20;
 
 const RADIANS = Math.PI / 180;
 
-// How far the card leans towards the mouse, and how long that takes in seconds
-export const LEAN_ANGLE = 16 * RADIANS;
-export const LEAN_PITCH_ANGLE = LEAN_ANGLE * 0.62;
+/** How far the card leans to the side, towards the mouse. */
+export const LEAN_ANGLE: number = 16 * RADIANS;
+/** How far the card leans up or down, towards the mouse. */
+export const LEAN_PITCH_ANGLE: number = LEAN_ANGLE * 0.62;
+
+// How long the lean takes in seconds, and the smallest change that still counts
 const LEAN_SECONDS = 0.33;
 const SMALLEST_LEAN_CHANGE = 0.004;
 
@@ -35,6 +38,7 @@ const FLIP_SECONDS = 1;
 const FLIP_PUSH = 260;
 const FLIP_LIFT = 65;
 
+/** The two sides of the card. */
 export type BadgeSide = 'front' | 'back';
 
 /** How the badge is held in space at one moment. Angles are in radians. */
@@ -61,6 +65,7 @@ interface Glide {
   goal: number;
 }
 
+/** The movement of the card on top of its swing. */
 export interface Motion {
   pose: BadgePose;
   /** Moves the badge on. `mouse` is null when the mouse is nowhere near. */

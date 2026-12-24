@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
+
 /**
  * The main links, laid over the top of the hero.
  * globals.css finds it by data-site-header and fades it in when the intro is done.
  */
-const SiteHeader = () => {
+export function SiteHeader(): ReactNode {
   return (
     <header
       data-site-header
@@ -21,6 +23,4 @@ const SiteHeader = () => {
       </nav>
     </header>
   );
-};
-
-export default SiteHeader;
+}

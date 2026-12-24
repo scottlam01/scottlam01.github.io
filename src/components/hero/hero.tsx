@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { Scene } from '../../scene/create-scene';
-import Countdown from '../intro/countdown';
-import Entrance from '../intro/entrance';
-import SkipButton from '../intro/skip-button';
+import { Countdown } from '../intro/countdown';
+import { Entrance } from '../intro/entrance';
+import { SkipButton } from '../intro/skip-button';
 import { useIntro } from '../intro/use-intro';
-import HeroStage from './hero-stage';
-import HeroText from './hero-text';
+import { HeroStage } from './hero-stage';
+import { HeroText } from './hero-text';
 
 // On phones the buttons are stacked, because side by side they would touch the character's feet
 const CONTROLS_CLASS =
@@ -22,7 +23,7 @@ const PAUSE_BUTTON_CLASS =
   'transition-colors hover:bg-raised-2';
 
 /** The first screen. The intro plays here, then the character idles under the name. */
-const Hero = () => {
+export function Hero(): ReactNode {
   const sectionRef = useRef<HTMLElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
@@ -41,9 +42,13 @@ const Hero = () => {
     if (!sectionRef.current) {
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => setIsOnScreen(entry.isIntersecting));
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsOnScreen(entry.isIntersecting);
+    });
     observer.observe(sectionRef.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   // Stop the scene's clock when nobody can see it, or when the visitor paused it
@@ -88,7 +93,9 @@ const Hero = () => {
           </button>
           <button
             type="button"
-            onClick={() => setIsPaused(!isPaused)}
+            onClick={() => {
+              setIsPaused(!isPaused);
+            }}
             aria-label={isPaused ? 'Play animation' : 'Pause animation'}
             className={PAUSE_BUTTON_CLASS}
           >
@@ -102,6 +109,4 @@ const Hero = () => {
       )}
     </section>
   );
-};
-
-export default Hero;
+}

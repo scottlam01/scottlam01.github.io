@@ -71,13 +71,15 @@ interface Sheet extends Surface {
   facing: 'front' | 'back' | 'both';
 }
 
-interface CardViewOptions {
+/** The drawings that the card is made of. */
+export interface CardViewOptions {
   frontFrames: FrontFrame[];
   backArt: HTMLCanvasElement;
   lanyardArt: LanyardArt;
   shine: GoldShine;
 }
 
+/** The card and the clip on the page. */
 export interface CardView {
   /** The parts of the view, from back to front. */
   elements: HTMLElement[];

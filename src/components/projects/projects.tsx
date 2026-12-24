@@ -1,13 +1,14 @@
 'use client';
 
 import { useRef } from 'react';
+import type { ReactNode } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { projects } from '../../content/site';
-import ContactTile from './contact-tile';
-import ProjectTile from './project-tile';
-import SkillsTile from './skills-tile';
+import { ContactTile } from './contact-tile';
+import { ProjectTile } from './project-tile';
+import { SkillsTile } from './skills-tile';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -21,7 +22,7 @@ const TILE_MOVE_SECONDS = 0.7;
 const TILE_SCROLL_START = 'top 95%';
 
 /** The projects section: a grid of projects, skills and contact links. */
-const Projects = () => {
+export function Projects(): ReactNode {
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Tiles settle into place as they scroll in. Only their position moves, so the
@@ -74,6 +75,4 @@ const Projects = () => {
       </div>
     </section>
   );
-};
-
-export default Projects;
+}

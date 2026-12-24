@@ -2,6 +2,7 @@
 const GENERATOR_MULTIPLIER = 16807;
 const GENERATOR_LIMIT = 2147483647;
 
+/** A random generator that gives the same numbers every time. */
 export interface SeededRandom {
   between(low: number, high: number): number;
   pick<Item>(items: readonly Item[]): Item;

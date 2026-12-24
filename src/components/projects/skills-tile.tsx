@@ -1,12 +1,13 @@
+import type { ReactNode } from 'react';
 import { skills } from '../../content/site';
-import Tile from './tile';
+import { Tile } from './tile';
 
-interface SkillsTileProps {
+export interface SkillsTileProps {
   className: string;
 }
 
 /** The languages and tools I work with, in groups. */
-const SkillsTile = ({ className }: SkillsTileProps) => {
+export function SkillsTile({ className }: SkillsTileProps): ReactNode {
   return (
     <Tile className={`p-6 ${className}`}>
       <h3 className="text-xl font-medium">What I work with</h3>
@@ -21,6 +22,4 @@ const SkillsTile = ({ className }: SkillsTileProps) => {
       </dl>
     </Tile>
   );
-};
-
-export default SkillsTile;
+}

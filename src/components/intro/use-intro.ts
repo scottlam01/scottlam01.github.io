@@ -17,12 +17,19 @@ const COUNTDOWN_START = 3;
 const COUNTDOWN_NUMBER_DURATION = 0.9;
 
 /**
- * entrance: waiting for the click. starting: the words are lit and the scene is loading.
- * countdown: 3, 2, 1. scene: from the hand to the walk. done: the lights are up.
+ * The steps of the intro:
+ *
+ * - entrance: waiting for the click
+ * - starting: the words are lit and the scene is loading
+ * - countdown: 3, 2, 1
+ * - scene: from the hand to the walk
+ * - done: the lights are up
  */
 export type IntroStep = 'entrance' | 'starting' | 'countdown' | 'scene' | 'done';
 
-interface UseIntroOptions {
+/** What the intro needs from the hero. */
+export interface UseIntroOptions {
+  /** The canvas scene, or null until it exists. */
   scene: Scene | null;
   /** The element that holds everything of the intro that can take focus. */
   introRef: RefObject<HTMLElement | null>;
@@ -57,8 +64,20 @@ function makePageInert(exceptElement: HTMLElement): () => void {
   };
 }
 
+/** Where the intro is, and what the visitor can do with it. */
+export interface Intro {
+  step: IntroStep;
+  countdownNumber: number;
+  /** Starts the countdown after a click on the entrance. */
+  start: () => void;
+  /** Jumps to the finished page. */
+  skip: () => void;
+  /** Goes back to the countdown from the finished page. */
+  replay: () => void;
+}
+
 /** Keeps track of which step the intro is on, and lets the visitor start, skip and replay it. */
-export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions) {
+export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions): Intro {
   const wasDoneAtLoad = useSyncExternalStore(subscribeToNothing, isIntroDone, () => false);
 
   // Null until the visitor starts the intro. Until then, the page decides what to show.
@@ -207,7 +226,9 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions) {
     };
     window.addEventListener('keydown', handleKeyDown);
 
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isRunning, skip]);
 
   // Stop the countdown when the page goes away

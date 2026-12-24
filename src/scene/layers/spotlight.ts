@@ -34,8 +34,10 @@ const LAMP_STOPS: GradientStops = [
   [1, 'rgba(255,214,130,0)'],
 ];
 
-// The dust sinks from just below the lamp to just above the floor, then starts again at the top
+/** How many bits of dust float in the beam. */
 export const BEAM_DUST_COUNT = 18;
+
+// The dust sinks from just below the lamp to just above the floor, then starts again at the top
 const DUST_TOP = LAMP_Y + 16;
 const DUST_GAPS = 24;
 const DUST_START_SPREAD = 400;
@@ -195,6 +197,7 @@ function fadeOutAtBottom(context: CanvasRenderingContext2D, size: SceneSize) {
   context.restore();
 }
 
+/** A drawing that casts a shadow on the floor. */
 export interface FloorShadow {
   image: HTMLImageElement;
   frame: { index: number; width: number; height: number };

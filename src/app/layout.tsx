@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
-import { Bebas_Neue, Space_Grotesk } from "next/font/google";
-import { profile } from "@/content/site";
+import type { ReactNode } from 'react';
+import type { Metadata } from 'next';
+import { Bebas_Neue, Space_Grotesk } from 'next/font/google';
+import { profile } from '../content/site';
 import { INTRO_VISIT_SCRIPT } from '../components/intro/intro-visit';
-import "./globals.css";
+import './globals.css';
 
 // Headings and text
 const spaceGrotesk = Space_Grotesk({
@@ -17,13 +18,15 @@ const bebasNeue = Bebas_Neue({
   weight: '400',
 });
 
+/** The title and description for browser tabs and search results. */
 export const metadata: Metadata = {
-  metadataBase: new URL("https://scottlam01.github.io"),
+  metadataBase: new URL('https://scottlam01.github.io'),
   title: `${profile.name}, full-stack developer`,
   description: profile.intro,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/** Wraps the page with its fonts, and the script for returning visitors. */
+export default function RootLayout({ children }: LayoutProps<'/'>): ReactNode {
   return (
     // The script below adds an attribute before React starts, so React must not report it
     <html

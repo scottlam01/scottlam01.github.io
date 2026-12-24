@@ -19,29 +19,43 @@ import {
 // The hand appears at frame 1 and snaps its fingers at frame 6.
 
 /** Length of one animation frame, in milliseconds. */
-export const FRAME_DURATION_MS = 1000 / 12;
+export const FRAME_DURATION_MS: number = 1000 / 12;
 
-/** When the hand appears, and how long it takes to fade in. */
+/** The hand appears. */
 export const HAND_APPEARS = 1;
-export const HAND_FADE_IN = 130 / FRAME_DURATION_MS;
+/** How long the hand takes to fade in. */
+export const HAND_FADE_IN: number = 130 / FRAME_DURATION_MS;
 
-// The snap. The light rays let go of the hand before they are gone.
+// The snap
+/** The spark starts to build up between the fingers. */
 export const SPARK_GATHERS = 5;
+/** The fingers snap. */
 export const SNAP = 6;
+/** The light rays let go of the hand. */
 export const RAYS_LEAVE = 7;
+/** The last light ray is gone. */
 export const RAYS_GONE = 12;
+/** The hand starts to turn into dust. */
 export const HAND_BREAKS_UP = 12;
+/** Nothing is left of the hand. */
 export const HAND_GONE = 19;
+/** The last of the dust is gone. */
 export const DUST_GONE = 47;
 
-// The flight. The curtain keeps tearing for a while after he has left the screen.
+// The flight
+/** He flies in from the right. */
 export const FLIGHT_STARTS = 17.5;
+/** How long he takes to cross the screen. */
 export const FLIGHT_LENGTH = 13;
+/** How long each part of his trail stays. */
 export const TRAIL_FADE = 7;
-export const TEAR_LENGTH = FLIGHT_LENGTH + 8;
+/** How long the curtain tears. It goes on for a while after he has left the screen. */
+export const TEAR_LENGTH: number = FLIGHT_LENGTH + 8;
 
-// The walk under the box. He walks a little quicker than one drawing per frame.
-export const WALK_STARTS = FLIGHT_STARTS + FLIGHT_LENGTH + 2.5;
+// The walk under the box
+/** He walks in under the box. */
+export const WALK_STARTS: number = FLIGHT_STARTS + FLIGHT_LENGTH + 2.5;
+/** Walking drawings in each frame. It is a little quicker than one. */
 export const WALK_SPEED = 1.35;
 
 // The headline: the most walking drawings between two landing words, and the fewest he still
@@ -58,6 +72,7 @@ const JUMP_LENGTH =
   getLength(RISE_STEPS) + HANG_LENGTH + getLength(FALL_STEPS) + getLength(LANDING_STEPS);
 const GLANCE_LENGTH = getLength(GLANCE_STEPS);
 
+/** The times that depend on the size of the stage. */
 export interface SceneTimeline {
   /** Walking drawings from where he starts, out of sight, to the middle. */
   paceCount: number;
