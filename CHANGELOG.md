@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
 ### Added
 
 - A new entrance. He sneaks in under a cardboard box, gets spotted, runs back, slams the box down and bursts out in a star jump. Then he looks left and right in case anyone saw.
