@@ -4,6 +4,19 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- A "See my projects" link at the bottom of the first screen.
+- His eyes follow the mouse in every direction.
+
+### Changed
+
+- On phones my name is centered and the character is bigger.
+- The hand turns to gold dust sooner after the snap, so he flies in a little earlier.
+- The "Skip intro" button is bigger and easier to see.
+- The top of the badge's lanyard fades in.
+- My name no longer appears a second time above "Full-stack developer".
+
 ## [0.4.1] - 2026-12-24
 
 ### Changed

@@ -35,14 +35,14 @@ const LIGHT_HALF_WIDTH = 64;
 const LIGHT_BELOW_FLOOR = 6;
 
 // Everything to draw at this frame, from back to front
-function getActors(timeline: SceneTimeline, frame: number): Actor[] {
+function getActors(timeline: SceneTimeline, frame: number, gazeEyes: number): Actor[] {
   if (frame < timeline.jumpStarts) {
     return [getBoxActor(timeline, frame)];
   }
   if (frame < timeline.idleStarts) {
     return getJumpActors(timeline, frame);
   }
-  return [getIdleActor(timeline, frame)];
+  return [getIdleActor(timeline, frame, gazeEyes)];
 }
 
 // How far he is from the middle of the stage. Once the box has landed there, he stays, and the
@@ -64,7 +64,10 @@ export function getTrailingLightX(
   return size.middleX + total / LIGHT_DELAYS.length;
 }
 
-/** Draws him with his box or on his own, and his shadow on the light layer. */
+/**
+ * Draws him with his box or on his own, and his shadow on the light layer.
+ * `gazeEyes` are the eyes he uses when he just stands there, one of EYES.
+ */
 export function drawCharacter(
   grid: PixelGrid,
   lightContext: CanvasRenderingContext2D,
@@ -72,8 +75,9 @@ export function drawCharacter(
   sprites: SpriteSet,
   timeline: SceneTimeline,
   frame: number,
+  gazeEyes: number,
 ): void {
-  for (const actor of getActors(timeline, frame)) {
+  for (const actor of getActors(timeline, frame, gazeEyes)) {
     const { width, height, middleColumn, feetRow } = ACTOR_SHEETS[actor.sheet];
     const sprite = sprites[actor.sheet];
     const drawing = { index: actor.drawing, width, height };

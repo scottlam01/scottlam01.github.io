@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { ChevronDown, Pause, Play } from 'lucide-react';
 import type { Scene } from '../../scene/create-scene';
 import { Countdown } from '../intro/countdown';
 import { Entrance } from '../intro/entrance';
@@ -11,10 +11,14 @@ import { useIntro } from '../intro/use-intro';
 import { HeroStage } from './hero-stage';
 import { HeroText } from './hero-text';
 
-// On phones the buttons are stacked, because side by side they would touch the character's feet
+// On phones and tablets this link shares the bottom row with the buttons. From `lg` up it is in
+// the middle, below his feet.
+const PROJECTS_LINK_CLASS =
+  'absolute bottom-5 left-5 inline-flex h-11 items-center gap-1 text-sm font-medium text-ink ' +
+  'transition-colors hover:text-gold md:bottom-8 md:left-8 md:text-base ' +
+  'lg:bottom-6 lg:left-1/2 lg:h-auto lg:-translate-x-1/2 lg:flex-col lg:gap-0.5';
 const CONTROLS_CLASS =
-  'absolute right-5 bottom-5 flex flex-col items-end gap-1 ' +
-  'sm:flex-row sm:items-center md:right-8 md:bottom-8 md:gap-2';
+  'absolute right-5 bottom-5 flex items-center gap-1 md:right-8 md:bottom-8 md:gap-2';
 const REPLAY_BUTTON_CLASS =
   'h-11 cursor-pointer rounded-[10px] px-1 text-sm text-ink-soft transition-colors ' +
   'hover:text-gold focus-visible:text-gold sm:px-3';
@@ -26,6 +30,7 @@ const PAUSE_BUTTON_CLASS =
 export function Hero(): ReactNode {
   const sectionRef = useRef<HTMLElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
+  const roleRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
   const { step, countdownNumber, start, skip, replay } = useIntro({
@@ -74,9 +79,10 @@ export function Hero(): ReactNode {
       <HeroStage
         stageRef={sectionRef}
         headlineRef={headlineRef}
+        roleRef={roleRef}
         onSceneChange={setScene}
       >
-        <HeroText headlineRef={headlineRef} />
+        <HeroText headlineRef={headlineRef} roleRef={roleRef} />
       </HeroStage>
 
       {/* Everything beside this element is inert while the intro is on */}
@@ -85,6 +91,13 @@ export function Hero(): ReactNode {
         {step === 'countdown' && <Countdown currentNumber={countdownNumber} />}
         {(step === 'countdown' || step === 'scene') && <SkipButton onSkip={skip} />}
       </div>
+
+      {isDone && (
+        <a href="#projects" className={PROJECTS_LINK_CLASS}>
+          See my projects
+          <ChevronDown size={20} strokeWidth={2} aria-hidden="true" className="text-gold" />
+        </a>
+      )}
 
       {isDone && (
         <div className={CONTROLS_CLASS}>

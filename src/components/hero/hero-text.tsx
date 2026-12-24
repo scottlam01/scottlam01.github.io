@@ -7,18 +7,19 @@ import { profile } from '../../content/site';
 const NAME_WORDS = profile.name.split(' ');
 
 const ROLE_CLASS =
-  'hero-role absolute bottom-5 left-5 max-w-[calc(100%-130px)] text-sm text-ink-soft ' +
-  'md:bottom-8 md:left-8 md:text-base';
+  'hero-role absolute right-5 bottom-20 left-5 text-sm text-ink-soft ' +
+  'md:bottom-22 md:left-8 md:text-base lg:right-auto lg:bottom-8';
 const ROLE_NAME_CLASS =
-  'mt-1.5 mb-2.5 text-[clamp(25px,3.6vw,56px)] leading-[1.05] font-bold tracking-[-0.03em] ' +
+  'mb-2.5 text-[clamp(25px,3.6vw,56px)] leading-[1.05] font-bold tracking-[-0.03em] ' +
   'text-ink';
 
 export interface HeroTextProps {
   headlineRef: RefObject<HTMLHeadingElement | null>;
+  roleRef: RefObject<HTMLDivElement | null>;
 }
 
-/** The name across the whole screen, with the role in the bottom left corner. */
-export function HeroText({ headlineRef }: HeroTextProps): ReactNode {
+/** The name across the whole screen, with the role at the bottom left. */
+export function HeroText({ headlineRef, roleRef }: HeroTextProps): ReactNode {
   // Tell each letter where it stands, so that the light behind them all lines up.
   // globals.css reads the position from --letter-left.
   useEffect(() => {
@@ -71,8 +72,7 @@ export function HeroText({ headlineRef }: HeroTextProps): ReactNode {
       </div>
 
       {/* This fades in when the lights come up */}
-      <div data-hero-text className={ROLE_CLASS}>
-        <p>{profile.name}</p>
+      <div ref={roleRef} data-hero-text className={ROLE_CLASS}>
         <p className={ROLE_NAME_CLASS}>{profile.role}</p>
         <p>{profile.focus}</p>
       </div>

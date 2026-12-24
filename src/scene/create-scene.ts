@@ -10,6 +10,7 @@ import {
   HAND_FRAME_SIZE,
   LIGHT_DETAIL,
 } from './constants';
+import { createGaze } from './gaze';
 import type { Burst } from './layers/burst';
 import {
   createBurst,
@@ -82,6 +83,9 @@ const SCREEN_SHAKE = [
 // The spotlight trails him by this many frames while he flies
 const LIGHT_DELAY_IN_FLIGHT = 0.35;
 
+// His eyes are this far above the floor, in pixels
+const FACE_HEIGHT = 47;
+
 // The hand starts at this scale and grows to its full size while it fades in
 const HAND_FADE_IN_SCALE = 0.9;
 const easeOut = gsap.parseEase('power3.out');
@@ -106,8 +110,10 @@ export interface SceneOptions {
   stage: HTMLElement;
   /** The words of the headline, one element for each. */
   headlineWords: HTMLElement[];
-  /** The last part of the text. On phones he stands below it. */
-  details: HTMLElement;
+  /** The name. On upright screens he stands below it. */
+  textAbove: HTMLElement;
+  /** The role. On upright screens he stands above it. */
+  textBelow: HTMLElement;
 }
 
 /** The controls of the scene. */
@@ -147,7 +153,13 @@ interface SceneLayout {
 }
 
 /** Creates the hero's canvas scene: the snap, the flight, the box, the jump and the idling. */
-export function createScene({ canvases, stage, headlineWords, details }: SceneOptions): Scene {
+export function createScene({
+  canvases,
+  stage,
+  headlineWords,
+  textAbove,
+  textBelow,
+}: SceneOptions): Scene {
   const contexts = {
     wall: getContext(canvases.wall),
     burst: getContext(canvases.burst),
@@ -157,6 +169,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     dust: getContext(canvases.dust),
   };
   const headline = createHeadlineLayer(headlineWords);
+  const gaze = createGaze(stage);
 
   let art: SceneArt | null = null;
   let layout: SceneLayout | null = null;
@@ -203,12 +216,11 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     }
 
     // Work out the new sizes and times
-    const textBottom = details.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
-    const size = createSceneSize(
-      stage.clientWidth,
-      stage.clientHeight,
-      textBottom,
-    );
+    const stageTop = stage.getBoundingClientRect().top;
+    const size = createSceneSize(stage.clientWidth, stage.clientHeight, {
+      top: textAbove.getBoundingClientRect().bottom - stageTop,
+      bottom: textBelow.getBoundingClientRect().top - stageTop,
+    });
     const timeline = createTimeline(size.paceCount, size.overshoot, headlineWords.length);
 
     // On a wider stage the walk is longer. Once the page is lit, keep his place in what follows,
@@ -371,7 +383,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     // 3. His shadow on the floor, then himself
     characterGrid.colors.fill(CLEAR);
     if (isWalking) {
-      drawCharacter(characterGrid, contexts.light, size, sprites, timeline, time);
+      drawCharacter(characterGrid, contexts.light, size, sprites, timeline, time, getGazeEyes(size));
     } else if (isFlying) {
       const flyerFrame = {
         index: getFlyerFrameIndex(flightTime),
@@ -398,6 +410,11 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     if (isWalking) {
       drawLightOnCharacter(contexts.character, size, timeline, time);
     }
+  }
+
+  function getGazeEyes(size: SceneSize): number {
+    const faceRow = size.floorY - FACE_HEIGHT - EDGE_PADDING;
+    return gaze.getEyes({ x: stage.clientWidth / 2, y: faceRow * size.pixelSize });
   }
 
   function drawHand({ handLayer, dust }: SceneArt, time: number) {
@@ -458,7 +475,8 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     drawScene();
   });
   resizeObserver.observe(stage);
-  resizeObserver.observe(details);
+  resizeObserver.observe(textAbove);
+  resizeObserver.observe(textBelow);
 
   return {
     load() {
@@ -503,6 +521,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     destroy() {
       isDestroyed = true;
       resizeObserver.disconnect();
+      gaze.destroy();
       updateClock();
       headline.reset();
     },

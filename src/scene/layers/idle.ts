@@ -7,11 +7,14 @@ import type { Actor } from './actor';
 const IDLE_DURATIONS_MS = [420, 170, 170, 420, 130, 170, 170, 280, 280];
 const BLINK_DRAWING = 4;
 
-/** He stands in the middle and breathes. At first he also glances right and left. */
-export function getIdleActor(timeline: SceneTimeline, frame: number): Actor {
+/**
+ * He stands in the middle and breathes. At first he also glances right and left.
+ * After that he uses `gazeEyes`, one of EYES.
+ */
+export function getIdleActor(timeline: SceneTimeline, frame: number, gazeEyes: number): Actor {
   const time = frame - timeline.idleStarts;
   let idleDrawing = getIdleDrawing(time * FRAME_DURATION_MS);
-  let eyes = EYES.normal;
+  let eyes = gazeEyes;
 
   // While he glances, only the glance may blink, so hold the drawing before the usual blink
   if (frame < timeline.standing) {
@@ -19,6 +22,9 @@ export function getIdleActor(timeline: SceneTimeline, frame: number): Actor {
     if (idleDrawing === BLINK_DRAWING) {
       idleDrawing = BLINK_DRAWING - 1;
     }
+  } else if (idleDrawing === BLINK_DRAWING) {
+    // Only the normal eyes have the blink in their own drawings
+    eyes = EYES.normal;
   }
 
   return {

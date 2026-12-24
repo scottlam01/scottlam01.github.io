@@ -13,6 +13,12 @@ const PIXELS_ACROSS = 190;
 const PIXELS_DOWN = 175;
 const SMALLEST_PIXEL = 2;
 
+// Phones have much empty space around him, so he gets bigger there if he fits between the texts.
+// The width matches the `sm` breakpoint.
+const PHONE_MAX_WIDTH = 640;
+const PHONE_PIXELS_ACROSS = 120;
+const PHONE_PIXELS_BETWEEN_TEXTS = 78;
+
 // This spot in the drawing of the hand goes in the middle
 const HAND_MIDDLE_COLUMN = 47;
 const HAND_MIDDLE_ROW = 52;
@@ -21,18 +27,23 @@ const HAND_MIDDLE_ROW = 52;
 const FLOOR_BELOW_MIDDLE = 44;
 const FLOOR_ABOVE_BOTTOM = 12;
 
-// Phones and upright tablets: he stands below the text, with this share of the spare room above
-// his head and the rest below his feet. The width matches the `md` breakpoint, where the text
-// moves to his left.
+// Phones and upright tablets: he stands between the texts, with this share of the spare room above
+// his head and the rest below his feet. The width matches the `md` breakpoint.
 const WIDE_LAYOUT_MIN_WIDTH = 768;
-const SPARE_ROOM_ABOVE_HEAD = 0.4;
-const SPACE_BELOW_FEET_PX = 24;
+const SPARE_ROOM_ABOVE_HEAD = 0.5;
+const ROWS_BELOW_FEET = 4;
 
 // How far past the middle he walks under the box, as a share of the width of the stage
 const OVERSHOOT_SHARE = 0.25;
 
 // The burst was designed for a screen where the furthest corner is this far from the spark
 const BURST_DESIGN_REACH = 195;
+
+/** The free space between the texts, measured in CSS pixels from the top of the stage. */
+export interface TextGap {
+  top: number;
+  bottom: number;
+}
 
 /** The sizes and places of everything on the stage. They are in pixels of the pixel art. */
 export interface SceneSize {
@@ -60,18 +71,24 @@ export interface SceneSize {
 
 /**
  * Works out the pixel size and where everything goes for a stage of this many CSS pixels.
- * `textBottom` is where the text ends, measured from the top of the stage.
  */
 export function createSceneSize(
   stageWidth: number,
   stageHeight: number,
-  textBottom: number,
+  textGap: TextGap,
 ): SceneSize {
   // Whole pixel sizes only, so the pixel art stays even
-  const pixelSize = Math.max(
+  let pixelSize = Math.max(
     SMALLEST_PIXEL,
     Math.round(Math.min(stageWidth / PIXELS_ACROSS, stageHeight / PIXELS_DOWN)),
   );
+  if (stageWidth < PHONE_MAX_WIDTH) {
+    const pixelsThatFit = Math.min(
+      stageWidth / PHONE_PIXELS_ACROSS,
+      (textGap.bottom - textGap.top) / PHONE_PIXELS_BETWEEN_TEXTS,
+    );
+    pixelSize = Math.max(pixelSize, Math.floor(pixelsThatFit));
+  }
   const width = Math.ceil(stageWidth / pixelSize) + 2 * EDGE_PADDING;
   const height = Math.ceil(stageHeight / pixelSize) + 2 * EDGE_PADDING;
   const middleX = width >> 1;
@@ -94,16 +111,14 @@ export function createSceneSize(
     }
   }
 
-  // Pick the floor: between the text and the bottom when the text is above him, otherwise just
-  // below the middle
+  // Pick the floor: between the texts on upright screens, otherwise just below the middle
   let floorY: number;
   if (stageWidth < WIDE_LAYOUT_MIN_WIDTH || stageWidth < stageHeight) {
-    const rowsBelowFeet = Math.ceil(SPACE_BELOW_FEET_PX / pixelSize) + 2;
-    const lowestFloorY = height - EDGE_PADDING - rowsBelowFeet;
-    const textBottomY = EDGE_PADDING + Math.ceil(textBottom / pixelSize);
-    const spareRows = height - EDGE_PADDING - textBottomY - CHARACTER_FEET_ROW;
+    const gapTopY = EDGE_PADDING + Math.ceil(textGap.top / pixelSize);
+    const gapBottomY = EDGE_PADDING + Math.floor(textGap.bottom / pixelSize);
+    const spareRows = gapBottomY - gapTopY - CHARACTER_FEET_ROW;
     const rowsAboveHead = Math.max(0, Math.round(spareRows * SPARE_ROOM_ABOVE_HEAD));
-    floorY = Math.min(lowestFloorY, textBottomY + rowsAboveHead + CHARACTER_FEET_ROW);
+    floorY = Math.min(gapBottomY - ROWS_BELOW_FEET, gapTopY + rowsAboveHead + CHARACTER_FEET_ROW);
   } else {
     floorY = Math.min(height - EDGE_PADDING - FLOOR_ABOVE_BOTTOM, middleY + FLOOR_BELOW_MIDDLE);
   }

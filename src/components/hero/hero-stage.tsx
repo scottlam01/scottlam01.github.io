@@ -12,6 +12,7 @@ export interface HeroStageProps {
   /** The element that the scene fills. */
   stageRef: RefObject<HTMLElement | null>;
   headlineRef: RefObject<HTMLElement | null>;
+  roleRef: RefObject<HTMLElement | null>;
   /** Gets the scene once it exists, and null when it is gone. */
   onSceneChange: (scene: Scene | null) => void;
   /** The text that stands between the curtain and the spotlight. */
@@ -22,6 +23,7 @@ export interface HeroStageProps {
 export function HeroStage({
   stageRef,
   headlineRef,
+  roleRef,
   onSceneChange,
   children,
 }: HeroStageProps): ReactNode {
@@ -36,13 +38,14 @@ export function HeroStage({
   useEffect(() => {
     const stage = stageRef.current;
     const headline = headlineRef.current;
+    const role = roleRef.current;
     const wall = wallRef.current;
     const burst = burstRef.current;
     const light = lightRef.current;
     const character = characterRef.current;
     const hand = handRef.current;
     const dust = dustRef.current;
-    if (!stage || !headline) {
+    if (!stage || !headline || !role) {
       return;
     }
     if (!wall || !burst || !light || !character || !hand || !dust) {
@@ -53,7 +56,8 @@ export function HeroStage({
       canvases: { wall, burst, light, character, hand, dust },
       stage,
       headlineWords: Array.from(headline.querySelectorAll<HTMLElement>('[data-word]')),
-      details: headline,
+      textAbove: headline,
+      textBelow: role,
     });
     onSceneChange(scene);
 
@@ -61,7 +65,7 @@ export function HeroStage({
       onSceneChange(null);
       scene.destroy();
     };
-  }, [stageRef, headlineRef, onSceneChange]);
+  }, [stageRef, headlineRef, roleRef, onSceneChange]);
 
   return (
     <>

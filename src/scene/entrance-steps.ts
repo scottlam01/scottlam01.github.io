@@ -129,7 +129,19 @@ export const LANDING_STEPS: Step[] = [
 // ---------- The glance, in idle.png ----------
 
 /** The rows of eyes in the idle sheet. Each one has a full round of idle drawings. */
-export const EYES = { normal: 0, open: 1, right: 2, left: 3, shut: 4 };
+export const EYES = {
+  normal: 0,
+  open: 1,
+  right: 2,
+  left: 3,
+  shut: 4,
+  upRight: 5,
+  up: 6,
+  upLeft: 7,
+  downRight: 8,
+  down: 9,
+  downLeft: 10,
+};
 
 /** Only his eyes move: right, a blink on the way across, then left. `drawing` is one of EYES. */
 export const GLANCE_STEPS: Step[] = [
