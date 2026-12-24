@@ -4,11 +4,12 @@ The projects I've built, all on one page, with a pixel art me to welcome you in.
 
 **[See it live at scottlam01.github.io](https://scottlam01.github.io)**
 
-[![The intro: a countdown, a finger snap that opens a wine red curtain in gold light, then a pixel art character flies across, walks in under a spotlight and stops as the headline lands. The page then scrolls to the projects.](docs/images/demo.gif)](https://scottlam01.github.io)
+[![The intro: a countdown, a finger snap that opens a wine red curtain, then a pixel art me flies across. A cardboard box with my name on it sneaks in under a spotlight, gets spotted, runs back and slams down. I burst out of it in a star jump. The page then scrolls to my ID badge and the projects.](docs/images/demo.gif)](https://scottlam01.github.io)
 
 ## What's inside
 
 - The intro runs on canvas. The code moves the pixel art and draws the curtain, dust, light and shadows, without a game engine or a 3D library.
+- An ID badge hangs next to the summary. You can drag it, throw it and flip it.
 - You can skip the intro once it starts, play it again, or pause the character. It plays once per browser session.
 - Nothing plays until you click. The site also works by keyboard and fits phone screens.
 - There's no server. GitHub Actions builds the site and publishes it to GitHub Pages.
@@ -40,8 +41,10 @@ src/
     layout/         the header
     hero/           the first screen
     intro/          Click to Start, countdown and skip button
+    about/          the summary, ID badge and quick facts
     projects/       the projects section
     ui/             small shared parts
+  badge/            draws and swings the ID badge, without React
   scene/            draws the intro on canvas, without React
     layers/         one file for each thing it draws
 ```
@@ -62,21 +65,27 @@ Then open http://localhost:3000. `npm run lint` checks the code, and `npm run bu
 
 | What | Where |
 | --- | --- |
-| Name, headline, projects, skills and links | `src/content/site.ts` |
+| Name, role, summary, quick facts, projects, skills and links | `src/content/site.ts` |
 | Section headings and button words | The component that shows them, in `src/components/` |
 | Page colors | The list at the top of `src/app/globals.css` |
 | Colors drawn in the intro | `src/scene/colors.ts`, and the layer that draws them |
 | Fonts | `src/app/layout.tsx` |
 | When each part of the intro happens, after the countdown | `src/scene/timeline.ts`, counted in frames at 12 a second |
+| The box, the jump and the glance, step by step | `src/scene/entrance-steps.ts` |
 | Countdown speed | `src/components/intro/use-intro.ts` |
 
 The drawings are in `public/sprites/`. Each file is one row of equal frames with a see-through background. Frames count from 0.
 
 | File | Frames | Frame size | What they show |
 | --- | --- | --- | --- |
-| `hand/snap.png` | 12 | 128 x 128 | The hand snapping its fingers |
-| `character/walk-in.png` | 35 | 44 x 72 | Walk 0-7, stop 8-16, turn 17-25, idle 26-34 |
+| `hand/snap.png` | 11 | 104 x 104 | The hand snapping its fingers: ready 0-3, swing 4, snap 5, settle 6-10 |
+| `hand/snap-front.png` | 11 | 104 x 104 | The parts of the hand in front of the sparks, as a flat shape. Only frames 5-10 have one |
 | `character/fly.png` | 3 | 128 x 128 | Flying, facing left |
+| `character/box-walk.png` | 44 | 96 x 72 | Under the box: walk 0-7, stop and hop 8-16, turn 17-19, run back 20-27, slam 28-37, shake 38-43 |
+| `character/box-fly.png` | 7 | 128 x 128 | The box flying away |
+| `character/jump.png` | 15 | 128 x 104 | Burst 0-1, starfish 2-5, fall 6-7, land 8-10, dust 11-14 |
+| `character/mouth.png` | 4 | 128 x 104 | The mouth during the jump: shut, small, half open, wide open |
+| `character/idle.png` | 45 | 44 x 72 | 9 idle frames for each kind of eyes: normal, open, right, left, shut |
 
 To change a drawing, replace the file and keep the same layout. If the frame size or count changes, update `src/scene/constants.ts` and the layer that draws it.
 

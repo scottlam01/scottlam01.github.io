@@ -4,6 +4,18 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- A new entrance. He sneaks in under a cardboard box, gets spotted, runs back, slams the box down and bursts out in a star jump. Then he looks left and right in case anyone saw.
+- An About section with a short summary and quick facts.
+- An ID badge on a lanyard. You can drag it, throw it and flip it.
+
+### Changed
+
+- The snapping hand is a new cartoon glove, drawn at the same pixel size as the character.
+- The snap now gives off smooth gold sparks, a ring of light and twinkles.
+- My name fills the top of the first screen in a gold gradient.
+
 ## [0.3.1] - 2026-12-23
 
 ### Fixed
