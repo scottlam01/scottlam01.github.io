@@ -2,12 +2,22 @@ const PROFILE_IMAGES = "https://raw.githubusercontent.com/scottlam01/scottlam01/
 
 export const profile = {
   name: "Scott Lam",
-  headline: "I build software that makes information easier to understand",
+  role: "Full-stack developer",
+  focus: "Web apps, data and interactive design",
+  summary:
+    "I’m a computer science graduate who builds things people actually need. I like solving real problems and making information easier to understand.",
   intro:
     "Full-stack developer and computer science graduate working with React, TypeScript, Python and PostgreSQL.",
   github: "https://github.com/scottlam01",
   linkedin: "https://www.linkedin.com/in/scott-lam-28b99a3b0",
 };
+
+export const quickFacts = [
+  { label: "Based in", value: "Granite Bay, CA" },
+  { label: "Studied", value: "Computer Science at CSUMB" },
+  { label: "Interned at", value: "Voushify, Oct 2026" },
+  { label: "Interests", value: "Full-stack apps, data, interactive design" },
+];
 
 export type Project = {
   title: string;

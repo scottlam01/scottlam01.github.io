@@ -21,11 +21,10 @@ const PAUSE_BUTTON_CLASS =
   'grid size-11 cursor-pointer place-items-center rounded-[10px] bg-raised text-ink ' +
   'transition-colors hover:bg-raised-2';
 
-/** The first screen. The intro plays here, then the character idles next to the headline. */
+/** The first screen. The intro plays here, then the character idles under the name. */
 const Hero = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
-  const detailsRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
   const { step, countdownNumber, start, skip, replay } = useIntro({
@@ -70,10 +69,9 @@ const Hero = () => {
       <HeroStage
         stageRef={sectionRef}
         headlineRef={headlineRef}
-        detailsRef={detailsRef}
         onSceneChange={setScene}
       >
-        <HeroText headlineRef={headlineRef} detailsRef={detailsRef} />
+        <HeroText headlineRef={headlineRef} />
       </HeroStage>
 
       {/* Everything beside this element is inert while the intro is on */}

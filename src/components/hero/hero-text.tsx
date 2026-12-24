@@ -1,61 +1,81 @@
+'use client';
+
+import { useEffect } from 'react';
 import type { RefObject } from 'react';
-import { ArrowDown } from 'lucide-react';
 import { profile } from '../../content/site';
 
-const HEADLINE_WORDS = profile.headline.split(' ');
+const NAME_WORDS = profile.name.split(' ');
 
-const CONTAINER_CLASS =
-  'hero-text relative mx-auto w-full max-w-[1440px] px-5 pt-20 md:px-8 md:pt-[max(13svh,96px)]';
-const HEADLINE_CLASS =
-  'hero-headline max-w-[15ch] text-[40px] leading-[1.04] font-medium tracking-[-0.03em] ' +
-  'outline-none md:max-w-[12ch] md:text-[clamp(44px,5vw,76px)]';
-const INTRO_CLASS =
-  'mt-5 max-w-[40ch] leading-[1.6] text-ink-soft md:mt-6 md:max-w-[26ch] md:text-lg ' +
-  'md:leading-[1.6]';
-const PROJECTS_LINK_CLASS =
-  'inline-flex h-11 items-center gap-2 rounded-[10px] bg-gold px-5 font-medium text-on-gold ' +
-  'transition-colors hover:bg-gold-300 active:bg-gold-500';
+const ROLE_CLASS =
+  'hero-role absolute bottom-5 left-5 max-w-[calc(100%-130px)] text-sm text-ink-soft ' +
+  'md:bottom-8 md:left-8 md:text-base';
+const ROLE_NAME_CLASS =
+  'mt-1.5 mb-2.5 text-[clamp(25px,3.6vw,56px)] leading-[1.05] font-bold tracking-[-0.03em] ' +
+  'text-ink';
 
 interface HeroTextProps {
   headlineRef: RefObject<HTMLHeadingElement | null>;
-  detailsRef: RefObject<HTMLDivElement | null>;
 }
 
-/** The headline, the short introduction and the two links. */
-const HeroText = ({ headlineRef, detailsRef }: HeroTextProps) => (
-  <div data-hero-text className={CONTAINER_CLASS}>
-    {/* The words fall one by one, so screen readers get the whole headline from the label.
-        It can take focus because focus moves here when the intro ends. */}
-    <h1
-      ref={headlineRef}
-      tabIndex={-1}
-      aria-label={profile.headline}
-      data-hero-headline
-      className={HEADLINE_CLASS}
-    >
-      {HEADLINE_WORDS.map((word, i) => (
-        <span key={i} aria-hidden="true">
-          <span data-word className="hero-word inline-block">
-            {word}
-          </span>{' '}
-        </span>
-      ))}
-    </h1>
+/** The name across the whole screen, with the role in the bottom left corner. */
+const HeroText = ({ headlineRef }: HeroTextProps) => {
+  // Tell each letter where it stands, so that the light behind them all lines up.
+  // globals.css reads the position from --letter-left.
+  useEffect(() => {
+    if (!headlineRef.current) {
+      return;
+    }
+    const letters = Array.from(headlineRef.current.querySelectorAll<HTMLElement>('[data-word]'));
+    const placeLight = () => {
+      for (const letter of letters) {
+        letter.style.setProperty('--letter-left', `${letter.offsetLeft}px`);
+      }
+    };
 
-    {/* These fade in when the lights come up */}
-    <div ref={detailsRef} className="hero-details">
-      <p className={INTRO_CLASS}>{profile.intro}</p>
-      <div className="mt-6 flex items-center gap-5 md:mt-8">
-        <a href="#projects" className={PROJECTS_LINK_CLASS}>
-          See projects
-          <ArrowDown size={18} strokeWidth={1.5} aria-hidden="true" />
-        </a>
-        <a href={profile.linkedin} className="text-link inline-flex h-11 items-center">
-          LinkedIn
-        </a>
+    // Letters change size when the font arrives, and the name moves when the screen changes
+    const observer = new ResizeObserver(placeLight);
+    observer.observe(headlineRef.current);
+    for (const letter of letters) {
+      observer.observe(letter);
+    }
+    return () => observer.disconnect();
+  }, [headlineRef]);
+
+  return (
+    <>
+      <div data-hero-text aria-hidden="true" className="hero-glow absolute inset-0" />
+
+      {/* The box that the size of the letters is measured from */}
+      <div data-hero-text className="hero-name-box relative">
+        {/* The letters fall one by one, so screen readers get the whole name from the label.
+            It can take focus because focus moves here when the intro ends. */}
+        <h1
+          ref={headlineRef}
+          tabIndex={-1}
+          aria-label={profile.name}
+          data-hero-headline
+          className="hero-name relative font-bold outline-none"
+        >
+          {NAME_WORDS.map((word) => (
+            <span key={word} aria-hidden="true" className="hero-name-word">
+              {Array.from(word).map((letter, i) => (
+                <span key={i} data-word className="hero-letter">
+                  {letter}
+                </span>
+              ))}
+            </span>
+          ))}
+        </h1>
       </div>
-    </div>
-  </div>
-);
+
+      {/* This fades in when the lights come up */}
+      <div data-hero-text className={ROLE_CLASS}>
+        <p>{profile.name}</p>
+        <p className={ROLE_NAME_CLASS}>{profile.role}</p>
+        <p>{profile.focus}</p>
+      </div>
+    </>
+  );
+};
 
 export default HeroText;

@@ -122,42 +122,111 @@ html:not([data-intro='done']) .hero {
   z-index: 20;
 }
 
-/* On phones the character stands below the text, so leave room for him: 66 pixels
-   of pixel art, as large as the scene draws them there, plus the space above and below him */
-@media (width < 768px) {
-  .hero-text {
-    padding-bottom: calc(66 * max(2px, round(nearest, 100vw / 190, 1px)) + 36px);
+/* How strongly the spotlight shows on the name. Registered so that it can fade. */
+@property --beam {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* A little gold light from above, behind the name */
+.hero-glow {
+  background: radial-gradient(
+    60% 45% at 50% 0,
+    color-mix(in srgb, var(--color-gold-700) 25%, transparent),
+    transparent 75%
+  );
+  transition: opacity 1200ms ease;
+}
+
+.hero-name-box {
+  container-type: inline-size;
+}
+
+/* The name on two lines, as large as fits. 2.66 is how many times wider "Scott" is than its
+   letters are tall, and 4.7 is the same for the whole name. */
+.hero-name {
+  --side-space: 20px;
+  --beam-width: max(15cqw, 110px);
+  padding: 60px var(--side-space) 0;
+  font-size: min(calc((100cqw - 2 * var(--side-space)) / 2.66), 24svh);
+  line-height: 0.86;
+  white-space: nowrap;
+  transition:
+    opacity 900ms ease,
+    --beam 900ms ease;
+}
+
+.hero-name-word {
+  display: block;
+}
+
+/* One line from large screens up */
+@media (width >= 900px) {
+  .hero-name {
+    --side-space: 32px;
+    padding-top: 52px;
+    font-size: min(calc((100cqw - 2 * var(--side-space)) / 4.7), 52svh);
+    line-height: 1;
+    text-align: center;
+  }
+
+  .hero-name-word {
+    display: inline-block;
+  }
+
+  .hero-name-word + .hero-name-word {
+    margin-left: 0.24em;
   }
 }
 
-/* The scene shows each word as it falls in. The words stay dim until the lights come up, and
-   the spotlight brightens whatever it passes over. */
-.hero-headline {
-  color: var(--color-ink);
-  transition: color 900ms ease;
+/* Gold at the top, see-through at the bottom, and warm where the spotlight crosses. The picture
+   is as wide as the screen and each letter shows its own part, so the light lines up. The
+   padding makes room for the whole letter, because the lines are closer than the letters. */
+.hero-letter {
+  display: inline-block;
+  margin: -0.07em -0.035em -0.07em 0;
+  padding: 0.07em 0;
+  transform-origin: 50% 100%;
+  color: transparent;
+  background-image:
+    radial-gradient(
+      ellipse var(--beam-width) 105% at 50% 100%,
+      rgb(255 226 158 / calc(0.8 * var(--beam))),
+      rgb(240 200 120 / calc(0.5 * var(--beam))) 45%,
+      rgb(229 181 68 / calc(0.16 * var(--beam))) 75%,
+      transparent
+    ),
+    linear-gradient(
+      #fff0c4 14%,
+      var(--color-gold-300) 30%,
+      var(--color-gold) 44%,
+      rgb(229 181 68 / 0.44) 62%,
+      rgb(229 181 68 / 0.14) 78%,
+      rgb(229 181 68 / 0.04) 90%
+    );
+  background-position: calc(-1 * var(--letter-left, 0px)) 0;
+  background-size: 100cqw 100%;
+  background-clip: text;
 }
 
-.hero-details {
+.hero-role {
   transition: opacity 700ms ease 250ms;
 }
 
-html:not([data-intro='done']) .hero-text {
+/* The scene shows each letter as it falls in. The name stays dim until the lights come up. */
+html:not([data-intro='done']) .hero-name {
+  --beam: 0;
   visibility: hidden;
+  opacity: 0.55;
 }
 
-html:not([data-intro='done']) .hero-headline {
-  color: #837b92;
-}
-
-html:not([data-intro='done']) .hero-details {
+html:not([data-intro='done']) :is(.hero-glow, .hero-role) {
+  visibility: hidden;
   opacity: 0;
 }
 
-.hero-word {
-  transform-origin: 50% 100%;
-}
-
-html:not([data-intro='done']) .hero-word {
+html:not([data-intro='done']) .hero-letter {
   will-change: transform;
 }
 
