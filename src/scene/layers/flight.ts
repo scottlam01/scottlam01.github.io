@@ -2,11 +2,11 @@ import type { Silhouette } from '../canvas-tools';
 import { drawSoftCopy } from '../canvas-tools';
 import {
   BLACK,
+  BRIGHT_WINE,
   CLEAR,
-  DEEP_PURPLE,
+  DEEP_WINE,
   GOLD,
-  PALE_PURPLE,
-  PURPLE,
+  PALE_WINE,
   SHADOW_COLOR,
 } from '../colors';
 import {
@@ -32,7 +32,7 @@ const TRAIL_GAP_SHARE = 0.22;
 const TRAIL_GOLD_SHARE = 0.18;
 const TRAIL_STROKE_LENGTH = 7;
 
-// The torn edge of the purple: strips of it break up over this distance behind the edge
+// The torn edge of the curtain: strips of it break up over this distance behind the edge
 const TEAR_WIDTH = 46;
 const TEAR_STROKE_LENGTH = 9;
 const TEAR_RIM_WIDTH = 2;
@@ -60,9 +60,9 @@ export function getFlyerFrameIndex(time: number): number {
   return Math.floor(time * FLYER_FRAME_RATE) % FLYER_FRAME_COUNT;
 }
 
-/** Tears the purple away behind him in brush strokes. It is black underneath. */
-export function drawPurpleTear(grid: PixelGrid, size: SceneSize, time: number): void {
-  // Start with all the purple showing, or none of it once the tear has passed
+/** Tears the curtain away behind him in brush strokes. It is black underneath. */
+export function drawCurtainTear(grid: PixelGrid, size: SceneSize, time: number): void {
+  // Start with the whole curtain showing, or none of it once the tear has passed
   if (time >= TEAR_LENGTH) {
     grid.colors.fill(BLACK);
     return;
@@ -78,12 +78,12 @@ export function drawPurpleTear(grid: PixelGrid, size: SceneSize, time: number): 
     const roughness = 22 * noise(strip >> 1, 22) + 9 * noise(strip, 23) + longStrip;
     const edge = Math.round(flyerX + 4 + Math.abs(y - flyerY) * 0.42 + roughness);
 
-    // Everything to the right of the edge turns black, with some purple left close to it
+    // Everything to the right of the edge turns black, with some curtain left close to it
     for (let x = Math.max(0, edge); x < size.width; x++) {
       const distance = x - edge;
       let color = BLACK;
       if (distance < TEAR_RIM_WIDTH) {
-        color = PALE_PURPLE;
+        color = PALE_WINE;
       } else if (distance < TEAR_WIDTH) {
         const stroke = Math.floor((x + 9 * noise(strip, 24)) / TEAR_STROKE_LENGTH);
         if (noise(strip, stroke + 40) < 0.34 * (1 - distance / TEAR_WIDTH)) {
@@ -128,13 +128,13 @@ export function drawTrail(grid: PixelGrid, size: SceneSize, time: number): void 
       }
 
       // Pale when fresh, then darker
-      let color = DEEP_PURPLE;
+      let color = DEEP_WINE;
       if (isGold) {
         color = GOLD;
       } else if (age < 0.22) {
-        color = PALE_PURPLE;
+        color = PALE_WINE;
       } else if (age < 0.6) {
-        color = PURPLE;
+        color = BRIGHT_WINE;
       }
       setPixel(grid, x, getFlyerY(size, x) + row, color);
     }
@@ -159,8 +159,8 @@ export function drawFlyer(
   stampSprite(grid, flyer, frame, left, top);
 }
 
-/** Draws his shadow on the purple wall as he flies past it. */
-export function drawFlyerWallShadow(
+/** Draws his shadow on the curtain as he flies past it. */
+export function drawFlyerShadow(
   context: CanvasRenderingContext2D,
   size: SceneSize,
   flyer: Sprite,

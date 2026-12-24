@@ -124,12 +124,12 @@ function spreadDistance(distances: Float32Array, i: number, direction: number) {
 
 /**
  * Colors one hand drawing by the light that falls on it.
- * `purpleLight` is how much light bounces back off the purple wall, from 0 to 1.
+ * `curtainLight` is how much light bounces back off the curtain, from 0 to 1.
  */
 export function lightHand(
   surface: HandSurface,
   sparkBrightness: number,
-  purpleLight: number,
+  curtainLight: number,
 ): Uint32Array {
   const litColors = new Uint32Array(PIXELS_PER_FRAME);
   for (let i = 0; i < PIXELS_PER_FRAME; i++) {
@@ -160,14 +160,14 @@ export function lightHand(
       const falloff = 1 + (distance / SPARK_FALLOFF) ** 2;
       const spark = (sparkBrightness * 2.1 * Math.max(0, facesSpark)) / falloff;
 
-      // Purple light from the wall falls on the edges that face right and down, away from the lamp
+      // Wine red light from the curtain falls on the edges that face away from the lamp
       const rim =
-        purpleLight * Math.max(0, 0.75 * facingX + 0.5 * facingY) * (1 - facingZ) * 1.5;
+        curtainLight * Math.max(0, 0.75 * facingX + 0.5 * facingY) * (1 - facingZ) * 1.5;
 
       // Add it all up
-      red = red * (base - 0.1 * purpleLight) + 255 * spark * 0.8 + 110 * rim;
-      green = green * (base - 0.13 * purpleLight) + 205 * spark * 0.75 + 60 * rim;
-      blue = blue * base + 110 * spark * 0.6 + 230 * rim;
+      red = red * (base - 0.09 * curtainLight) + 255 * spark * 0.8 + 165 * rim;
+      green = green * (base - 0.12 * curtainLight) + 205 * spark * 0.75 + 60 * rim;
+      blue = blue * base + 110 * spark * 0.6 + 155 * rim;
     }
 
     litColors[i] = packColor(Math.min(255, red), Math.min(255, green), Math.min(255, blue));
@@ -180,7 +180,8 @@ export function getHandBeat(frame: number): number {
   return Math.floor(frame * 2) / 2;
 }
 
-function getHandFrameIndex(frame: number): number {
+/** Which of the hand's drawings to show. */
+export function getHandFrameIndex(frame: number): number {
   return Math.min(HAND_FRAME_COUNT - 1, Math.floor(frame));
 }
 
@@ -199,17 +200,17 @@ export function createHandLayer(
 
   return {
     draw(frame) {
-      // The purple light comes up after the snap
+      // The light from the curtain comes up after the snap
       const beat = getHandBeat(frame);
-      const purpleLight = Math.max(0, Math.min(1, (beat - SNAP) / 2));
+      const curtainLight = Math.max(0, Math.min(1, (beat - SNAP) / 2));
       const surface = surfaces[getHandFrameIndex(beat)];
-      pixels.set(lightHand(surface, getSparkBrightness(beat), purpleLight));
+      pixels.set(lightHand(surface, getSparkBrightness(beat), curtainLight));
       context.putImageData(imageData, 0, 0);
     },
   };
 }
 
-/** Draws the hand's shadow on the wall. It is largest at the snap, when the spark is brightest. */
+/** Draws the hand's shadow on the curtain. It is largest when the spark is brightest. */
 export function drawHandShadow(
   context: CanvasRenderingContext2D,
   size: SceneSize,

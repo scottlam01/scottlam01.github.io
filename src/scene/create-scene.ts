@@ -15,9 +15,8 @@ import {
 import type { Burst } from './layers/burst';
 import {
   createBurst,
-  drawBurstLight,
   drawBurstPixels,
-  getSparkBrightness,
+  drawSparkGlow,
 } from './layers/burst';
 import {
   drawCharacter,
@@ -26,10 +25,14 @@ import {
   getCharacterPose,
   getTrailingLightX,
 } from './layers/character';
+import type { Curtain } from './layers/curtain';
+import { createCurtain, drawCurtain } from './layers/curtain';
+import type { Dust } from './layers/dust';
+import { createDust, drawCrumblingHand, drawDust } from './layers/dust';
 import {
+  drawCurtainTear,
   drawFlyer,
-  drawFlyerWallShadow,
-  drawPurpleTear,
+  drawFlyerShadow,
   drawTrail,
   getFlyerFrameIndex,
   getFlyerX,
@@ -43,10 +46,9 @@ import {
   getHandBeat,
 } from './layers/hand';
 import { createHeadlineLayer } from './layers/headline';
-import type { Particle } from './layers/particles';
-import { createParticles, drawCrumblingHand, drawParticles } from './layers/particles';
+import type { LightRays } from './layers/rays';
+import { createLightRays, drawLightRays } from './layers/rays';
 import { createBeamProfile, drawFloorShadow, drawSpotlight } from './layers/spotlight';
-import { drawWall } from './layers/wall';
 import type { PixelGrid } from './pixel-grid';
 import { createPixelGrid } from './pixel-grid';
 import type { SceneSize } from './scene-size';
@@ -56,6 +58,7 @@ import { loadSprites } from './sprites';
 import type { SceneTimeline } from './timeline';
 import {
   createTimeline,
+  DUST_GONE,
   FLIGHT_LENGTH,
   FLIGHT_STARTS,
   FRAME_DURATION_MS,
@@ -63,7 +66,6 @@ import {
   HAND_FADE_IN,
   HAND_GONE,
   HAND_HOLD,
-  PARTICLES_GONE,
   SNAP,
   TEAR_LENGTH,
   WALK_STARTS,
@@ -86,14 +88,17 @@ const LIGHT_DELAY_IN_FLIGHT = 0.35;
 const HAND_FADE_IN_SCALE = 0.9;
 const easeOut = gsap.parseEase('power3.out');
 
-/** The canvases of the scene, from back to front. The headline sits between burst and light. */
+/**
+ * The canvases of the scene, from back to front. The headline sits between burst and light.
+ * The wall holds the curtain and the shadows on it.
+ */
 export interface SceneCanvases {
   wall: HTMLCanvasElement;
   burst: HTMLCanvasElement;
   light: HTMLCanvasElement;
   character: HTMLCanvasElement;
   hand: HTMLCanvasElement;
-  particles: HTMLCanvasElement;
+  dust: HTMLCanvasElement;
 }
 
 interface SceneOptions {
@@ -124,7 +129,8 @@ export interface Scene {
 interface SceneArt {
   sprites: SpriteSet;
   handLayer: HandLayer;
-  particles: Particle[];
+  dust: Dust;
+  lightRays: LightRays;
   beamProfile: HTMLCanvasElement;
   silhouette: Silhouette;
 }
@@ -133,6 +139,7 @@ interface SceneArt {
 interface SceneLayout {
   size: SceneSize;
   timeline: SceneTimeline;
+  curtain: Curtain;
   burst: Burst;
   burstGrid: PixelGrid;
   characterGrid: PixelGrid;
@@ -146,7 +153,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     light: getContext(canvases.light),
     character: getContext(canvases.character),
     hand: getContext(canvases.hand),
-    particles: getContext(canvases.particles),
+    dust: getContext(canvases.dust),
   };
   const headline = createHeadlineLayer(headlineWords);
 
@@ -175,7 +182,8 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     art = {
       sprites,
       handLayer: createHandLayer(contexts.hand, surfaces),
-      particles: createParticles(surfaces),
+      dust: createDust(surfaces),
+      lightRays: createLightRays(),
       beamProfile: createBeamProfile(),
       silhouette: createSilhouette(),
     };
@@ -205,6 +213,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     layout = {
       size,
       timeline,
+      curtain: createCurtain(contexts.wall, size),
       burst: createBurst(size),
       burstGrid: createPixelGrid(contexts.burst, size.width, size.height),
       characterGrid: createPixelGrid(contexts.character, size.width, size.height),
@@ -228,7 +237,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
       [canvases.burst, 1],
       [canvases.light, LIGHT_DETAIL],
       [canvases.character, 1],
-      [canvases.particles, pixelSize],
+      [canvases.dust, pixelSize],
     ] as const;
     for (const [canvas, detail] of detailByLayer) {
       canvas.width = size.width * detail;
@@ -300,33 +309,35 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     }
     contexts.burst.putImageData(layout.burstGrid.imageData, 0, 0);
     drawHand(art, time);
-    drawFlyingParticles(art, layout, time);
+    drawFlyingDust(art, layout, time);
     headline.draw(layout.timeline, time);
 
-    // The wall and the burst only exist from the snap on, and the black covers the wall later.
+    // The curtain and the burst only exist from the snap on, and the curtain is torn away later.
     // Hide the canvases that aren't needed, so the browser doesn't have to paint them.
     showCanvas(canvases.wall, time >= SNAP && time < FLIGHT_STARTS + TEAR_LENGTH);
     showCanvas(canvases.burst, time >= SNAP);
     showCanvas(canvases.light, true);
     showCanvas(canvases.character, time >= FLIGHT_STARTS);
     showCanvas(canvases.hand, time < HAND_GONE);
-    showCanvas(canvases.particles, time >= HAND_BREAKS_UP && time < PARTICLES_GONE);
+    showCanvas(canvases.dust, time >= HAND_BREAKS_UP && time < DUST_GONE);
     placeHandAndShake();
   }
 
-  function drawSnap({ sprites, silhouette }: SceneArt, sceneLayout: SceneLayout, time: number) {
-    const { size, burst, burstGrid } = sceneLayout;
+  function drawSnap(sceneArt: SceneArt, sceneLayout: SceneLayout, time: number) {
+    const { sprites, silhouette, lightRays } = sceneArt;
+    const { size, curtain, burst, burstGrid } = sceneLayout;
 
-    // The wall and the hand's shadow on it. Both only show from the snap on.
+    // The curtain and the hand's shadow on it. Both only show from the snap on.
     if (time >= SNAP) {
-      drawWall(contexts.wall, size, getSparkBrightness(time));
+      drawCurtain(contexts.wall, size, curtain, time);
       drawHandShadow(contexts.wall, size, sprites.hand, silhouette, time);
     }
 
-    // The light around the hand
+    // The light around the hand and through its fingers
     clearCanvas(contexts.light, LIGHT_DETAIL);
     drawHandGlow(contexts.light, size, sprites.hand, silhouette, time);
-    drawBurstLight(contexts.light, size, time);
+    drawSparkGlow(contexts.light, size, time);
+    drawLightRays(contexts.light, size, lightRays, sprites.hand, silhouette, time);
 
     // The pixel burst
     drawBurstPixels(burstGrid, size, burst, time);
@@ -334,18 +345,18 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
 
   function drawSpotlightScene(sceneArt: SceneArt, sceneLayout: SceneLayout, time: number) {
     const { sprites, silhouette, beamProfile } = sceneArt;
-    const { size, timeline, burstGrid, characterGrid } = sceneLayout;
+    const { size, timeline, curtain, burstGrid, characterGrid } = sceneLayout;
     const flightTime = time - FLIGHT_STARTS;
     const walkTime = time - WALK_STARTS;
     const isFlying = flightTime <= FLIGHT_LENGTH;
     const isTearing = flightTime < TEAR_LENGTH;
 
-    // 1. The purple wall tears away behind him, with his shadow on what is left of it
+    // 1. The curtain tears away behind him, with his shadow on what is left of it
     if (isTearing) {
-      drawPurpleTear(burstGrid, size, flightTime);
-      drawWall(contexts.wall, size, getSparkBrightness(time));
+      drawCurtainTear(burstGrid, size, flightTime);
+      drawCurtain(contexts.wall, size, curtain, time);
       if (isFlying) {
-        drawFlyerWallShadow(contexts.wall, size, sprites.flyer, silhouette, flightTime);
+        drawFlyerShadow(contexts.wall, size, sprites.flyer, silhouette, flightTime);
       }
     } else {
       burstGrid.colors.fill(BLACK);
@@ -400,7 +411,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     }
   }
 
-  function drawHand({ handLayer, particles }: SceneArt, time: number) {
+  function drawHand({ handLayer, dust }: SceneArt, time: number) {
     if (time >= HAND_GONE) {
       return;
     }
@@ -413,17 +424,13 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
       }
     } else {
       handDrawnAt = null;
-      drawCrumblingHand(contexts.hand, particles, time);
+      drawCrumblingHand(contexts.hand, dust, time);
     }
   }
 
-  function drawFlyingParticles(
-    { particles }: SceneArt,
-    { size }: SceneLayout,
-    time: number,
-  ) {
-    if (time >= HAND_BREAKS_UP && time < PARTICLES_GONE) {
-      drawParticles(contexts.particles, contexts.wall, size, particles, time);
+  function drawFlyingDust({ dust }: SceneArt, { size }: SceneLayout, time: number) {
+    if (time >= HAND_BREAKS_UP && time < DUST_GONE) {
+      drawDust(contexts.dust, size, dust, time);
     }
   }
 
@@ -436,7 +443,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     const [shakeX, shakeY] = SCREEN_SHAKE[Math.floor(frame - SNAP)] ?? [0, 0];
     const { pixelSize } = layout.size;
     const shake = `translate(${shakeX * pixelSize}px, ${shakeY * pixelSize}px)`;
-    for (const canvas of [canvases.wall, canvases.burst, canvases.particles]) {
+    for (const canvas of [canvases.wall, canvases.burst, canvases.dust]) {
       canvas.style.transform = shake;
     }
 

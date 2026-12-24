@@ -4,11 +4,11 @@ The projects I've built, all on one page, with a pixel art me to welcome you in.
 
 **[See it live at scottlam01.github.io](https://scottlam01.github.io)**
 
-[![The intro: a countdown, a finger snap that turns the screen purple, then a pixel art character flies across, walks in under a spotlight and stops as the headline lands. The page then scrolls to the projects.](docs/images/demo.gif)](https://scottlam01.github.io)
+[![The intro: a countdown, a finger snap that opens a wine red curtain in gold light, then a pixel art character flies across, walks in under a spotlight and stops as the headline lands. The page then scrolls to the projects.](docs/images/demo.gif)](https://scottlam01.github.io)
 
 ## What's inside
 
-- The intro runs on canvas. The code moves the pixel art and draws the particles, light and shadows, without a game engine or a 3D library.
+- The intro runs on canvas. The code moves the pixel art and draws the curtain, dust, light and shadows, without a game engine or a 3D library.
 - You can skip the intro once it starts, play it again, or pause the character. It plays once per browser session.
 - Nothing plays until you click. The site also works by keyboard and fits phone screens.
 - There's no server. GitHub Actions builds the site and publishes it to GitHub Pages.

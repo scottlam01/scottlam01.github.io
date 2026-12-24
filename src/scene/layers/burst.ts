@@ -1,6 +1,6 @@
-import { addStops, drawGlow, fillOval } from '../canvas-tools';
+import { drawGlow } from '../canvas-tools';
 import type { GradientStops } from '../canvas-tools';
-import { BLACK, CLEAR, CREAM, GOLD, PALE_PURPLE, WHITE } from '../colors';
+import { BLACK, CLEAR, CREAM, GOLD, PALE_WINE, WHITE } from '../colors';
 import { EDGE_PADDING } from '../constants';
 import type { PixelGrid } from '../pixel-grid';
 import { setPixel } from '../pixel-grid';
@@ -28,34 +28,14 @@ const TWINKLE_TRIES = 900;
 const TWINKLE_GAP = 22;
 const TWINKLE_SPARK_GAP = 58;
 
-// Soft rings of light: when each one leaves the spark, and how long it lasts
-const RING_DELAYS = [0, 1.6];
-const RING_LIFETIME = 8;
-const RING_REACH = 230;
-
-// Soft beams of light, drawn three times so that they are brightest along the middle
-const BEAM_COUNT = 13;
-const BEAM_LAYER_WIDTHS = [1, 0.62, 0.3];
-
+// The spark: its smallest radius, how much larger it is at full brightness, and when to skip it
+const SPARK_RADIUS = 30;
+const SPARK_RADIUS_GROWTH = 70;
+const FAINTEST_SPARK = 0.02;
 const SPARK_STOPS: GradientStops = [
   [0, 'rgba(255,244,214,1)'],
   [0.25, 'rgba(255,214,130,.55)'],
   [1, 'rgba(229,181,68,0)'],
-];
-const FLASH_STOPS: GradientStops = [
-  [0, 'rgba(255,220,170,.5)'],
-  [0.4, 'rgba(190,140,255,.2)'],
-  [1, 'rgba(139,92,246,0)'],
-];
-const RING_STOPS: GradientStops = [
-  [0, 'rgba(167,139,250,0)'],
-  [0.62, 'rgba(190,165,255,.42)'],
-  [1, 'rgba(167,139,250,0)'],
-];
-const BEAM_STOPS: GradientStops = [
-  [0, 'rgba(255,232,180,.7)'],
-  [0.35, 'rgba(230,190,255,.26)'],
-  [1, 'rgba(190,150,255,0)'],
 ];
 
 interface Ray {
@@ -108,7 +88,7 @@ function createRays(): Ray[] {
       length: random.between(28, 62),
       delay: random.pick([0, 0, 0.4, 0.9]),
       speed: random.between(0.85, 1.15),
-      color: random.pick([WHITE, CREAM, GOLD, PALE_PURPLE, PALE_PURPLE]),
+      color: random.pick([WHITE, CREAM, GOLD, PALE_WINE, PALE_WINE]),
     });
   }
   return rays;
@@ -134,7 +114,7 @@ function createTwinkles(size: SceneSize): Twinkle[] {
         // The further away, the later it lights up
         startsAt: 1.6 + sparkDistance / 42 / burstScale + random.between(0, 1.5),
         arm: random.pick([1, 2, 2, 3]),
-        color: random.pick([WHITE, CREAM, GOLD, PALE_PURPLE]),
+        color: random.pick([WHITE, CREAM, GOLD, PALE_WINE]),
       });
     }
   }
@@ -162,14 +142,14 @@ export function drawBurstPixels(
 }
 
 function drawOpening(grid: PixelGrid, size: SceneSize, time: number) {
-  // Make the circle see-through, so the purple wall shows, with a pale rim around it
+  // Make the circle see-through, so the curtain shows, with a pale rim around it
   const radius = OPENING_START_RADIUS * Math.exp(time * OPENING_GROWTH) * size.burstScale;
   for (let i = 0; i < grid.colors.length; i++) {
     const distance = size.distanceToSpark[i];
     if (distance < radius) {
       grid.colors[i] = CLEAR;
     } else if (distance < radius + OPENING_RIM_WIDTH) {
-      grid.colors[i] = PALE_PURPLE;
+      grid.colors[i] = PALE_WINE;
     } else {
       grid.colors[i] = BLACK;
     }
@@ -224,93 +204,18 @@ function drawTwinkle(grid: PixelGrid, twinkle: Twinkle, time: number) {
   }
 }
 
-/** Draws the smooth part of the burst: the spark, the flash, the rings and the beams. */
-export function drawBurstLight(
+/** Draws the smooth glow of the spark. It is largest at the snap. */
+export function drawSparkGlow(
   context: CanvasRenderingContext2D,
   size: SceneSize,
   frame: number,
 ): void {
   const brightness = getSparkBrightness(frame);
-  if (brightness <= 0.02) {
+  if (brightness <= FAINTEST_SPARK) {
     return;
   }
-
-  // The spark itself
-  drawSparkGlow(context, size, 30 + 70 * brightness, brightness, SPARK_STOPS);
-  if (frame < SNAP) {
-    return;
-  }
-
-  // From the snap on: a flash over most of the screen, rings and beams
-  const reach = Math.hypot(size.width, size.height) * 0.6;
-  drawSparkGlow(context, size, reach, brightness, FLASH_STOPS);
-  drawRings(context, size, frame - SNAP);
-  drawBeams(context, size, frame - SNAP, reach, brightness);
-}
-
-function drawSparkGlow(
-  context: CanvasRenderingContext2D,
-  size: SceneSize,
-  radius: number,
-  opacity: number,
-  stops: GradientStops,
-) {
-  const glow = { x: size.sparkX, y: size.sparkY, radiusX: radius, radiusY: radius, opacity };
-  drawGlow(context, glow, stops);
-}
-
-function drawRings(context: CanvasRenderingContext2D, size: SceneSize, time: number) {
+  const radius = SPARK_RADIUS + SPARK_RADIUS_GROWTH * brightness;
   const { sparkX, sparkY } = size;
-  for (const delay of RING_DELAYS) {
-    const age = time + 0.3 - delay;
-    if (age <= 0 || age > RING_LIFETIME) {
-      continue;
-    }
-
-    // Each ring runs outwards, slows down, and gets thinner and fainter
-    const radius = RING_REACH * size.burstScale * (1 - Math.exp(-0.33 * age));
-    const thickness = 16 - age;
-    const innerRadius = Math.max(0, radius - thickness);
-    const outerRadius = radius + thickness;
-    context.globalAlpha = 1 - age / RING_LIFETIME;
-    context.fillStyle = addStops(
-      context.createRadialGradient(sparkX, sparkY, innerRadius, sparkX, sparkY, outerRadius),
-      RING_STOPS,
-    );
-    fillOval(context, sparkX, sparkY, outerRadius, outerRadius);
-  }
-}
-
-function drawBeams(
-  context: CanvasRenderingContext2D,
-  size: SceneSize,
-  time: number,
-  reach: number,
-  brightness: number,
-) {
-  const { sparkX, sparkY } = size;
-  context.fillStyle = addStops(
-    context.createRadialGradient(sparkX, sparkY, 10, sparkX, sparkY, reach),
-    BEAM_STOPS,
-  );
-  context.globalAlpha = Math.min(1, brightness * 0.42);
-
-  for (let i = 0; i < BEAM_COUNT; i++) {
-    // Uneven angles, widths and lengths, and a slow turn while they fade
-    const angle = (i * Math.PI * 2) / BEAM_COUNT + Math.sin(i * 7.3) * 0.2 + time * 0.012;
-    const halfWidth = 0.035 + 0.05 * Math.abs(Math.sin(i * 3.1));
-    const fullLength = reach * (0.55 + 0.45 * Math.abs(Math.sin(i * 5.7)));
-    const length = fullLength * Math.min(1, 0.35 + time * 0.4);
-
-    // Stack narrower triangles on top of the wide one
-    for (const layerWidth of BEAM_LAYER_WIDTHS) {
-      const left = angle - halfWidth * layerWidth;
-      const right = angle + halfWidth * layerWidth;
-      context.beginPath();
-      context.moveTo(sparkX, sparkY);
-      context.lineTo(sparkX + length * Math.cos(left), sparkY + length * Math.sin(left));
-      context.lineTo(sparkX + length * Math.cos(right), sparkY + length * Math.sin(right));
-      context.fill();
-    }
-  }
+  const glow = { x: sparkX, y: sparkY, radiusX: radius, radiusY: radius, opacity: brightness };
+  drawGlow(context, glow, SPARK_STOPS);
 }

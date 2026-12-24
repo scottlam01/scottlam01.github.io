@@ -8,14 +8,16 @@ export const FRAME_DURATION_MS = 1000 / 12;
 export const HAND_HOLD = 460 / FRAME_DURATION_MS;
 export const HAND_FADE_IN = 260 / FRAME_DURATION_MS;
 
-// The snap
+// The snap. The light rays let go of the hand before they are gone.
 export const SPARK_GATHERS = 3;
 export const SNAP = 6;
+export const RAYS_LEAVE = 7;
+export const RAYS_GONE = 12;
 export const HAND_BREAKS_UP = 12;
 export const HAND_GONE = 19;
-export const PARTICLES_GONE = 23;
+export const DUST_GONE = 47;
 
-// The flight. The purple keeps tearing for a while after he has left the screen.
+// The flight. The curtain keeps tearing for a while after he has left the screen.
 export const FLIGHT_STARTS = 17.5;
 export const FLIGHT_LENGTH = 13;
 export const TRAIL_FADE = 7;

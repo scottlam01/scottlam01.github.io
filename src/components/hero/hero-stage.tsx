@@ -15,7 +15,7 @@ interface HeroStageProps {
   detailsRef: RefObject<HTMLElement | null>;
   /** Gets the scene once it exists, and null when it is gone. */
   onSceneChange: (scene: Scene | null) => void;
-  /** The text that stands between the wall and the spotlight. */
+  /** The text that stands between the curtain and the spotlight. */
   children: ReactNode;
 }
 
@@ -32,7 +32,7 @@ const HeroStage = ({
   const lightRef = useRef<HTMLCanvasElement>(null);
   const characterRef = useRef<HTMLCanvasElement>(null);
   const handRef = useRef<HTMLCanvasElement>(null);
-  const particlesRef = useRef<HTMLCanvasElement>(null);
+  const dustRef = useRef<HTMLCanvasElement>(null);
 
   // Create the scene when the canvases are on the page, and clean it up when they go
   useEffect(() => {
@@ -44,16 +44,16 @@ const HeroStage = ({
     const light = lightRef.current;
     const character = characterRef.current;
     const hand = handRef.current;
-    const particles = particlesRef.current;
+    const dust = dustRef.current;
     if (!stage || !headline || !details) {
       return;
     }
-    if (!wall || !burst || !light || !character || !hand || !particles) {
+    if (!wall || !burst || !light || !character || !hand || !dust) {
       return;
     }
 
     const scene = createScene({
-      canvases: { wall, burst, light, character, hand, particles },
+      canvases: { wall, burst, light, character, hand, dust },
       stage,
       headlineWords: Array.from(headline.querySelectorAll<HTMLElement>('[data-word]')),
       details,
@@ -68,14 +68,14 @@ const HeroStage = ({
 
   return (
     <>
-      <canvas ref={wallRef} aria-hidden="true" className={CANVAS_CLASS} />
+      <canvas ref={wallRef} aria-hidden="true" className={PIXEL_CANVAS_CLASS} />
       <canvas ref={burstRef} aria-hidden="true" className={PIXEL_CANVAS_CLASS} />
       {children}
       {/* Light adds to what is under it, so it brightens the words it passes over */}
       <canvas ref={lightRef} aria-hidden="true" className={`${CANVAS_CLASS} mix-blend-screen`} />
       <canvas ref={characterRef} aria-hidden="true" className={PIXEL_CANVAS_CLASS} />
       <canvas ref={handRef} aria-hidden="true" className={PIXEL_CANVAS_CLASS} />
-      <canvas ref={particlesRef} aria-hidden="true" className={CANVAS_CLASS} />
+      <canvas ref={dustRef} aria-hidden="true" className={CANVAS_CLASS} />
     </>
   );
 };

@@ -2,6 +2,7 @@ import type { GradientStops } from '../canvas-tools';
 import { drawGlow, fillOval, getContext, getLayeredOpacity } from '../canvas-tools';
 import { DUST_COLOR } from '../colors';
 import { EDGE_PADDING, LIGHT_DETAIL } from '../constants';
+import { mix } from '../math';
 import { noise } from '../random';
 import type { SceneSize } from '../scene-size';
 
@@ -33,7 +34,12 @@ const LAMP_STOPS: GradientStops = [
   [1, 'rgba(255,214,130,0)'],
 ];
 
-const DUST_COUNT = 18;
+// The dust sinks from just below the lamp to just above the floor, then starts again at the top
+export const BEAM_DUST_COUNT = 18;
+const DUST_TOP = LAMP_Y + 16;
+const DUST_GAPS = 24;
+const DUST_START_SPREAD = 400;
+const DUST_SWAY = 0.62;
 
 // His shadow is several flat copies of his drawing that fan out from his feet
 const SHADOW_COPIES = 11;
@@ -45,6 +51,14 @@ const SHOE_SHADOWS = [
   { radiusX: 15, radiusY: 3, opacity: 0.18 },
   { radiusX: 11, radiusY: 2, opacity: 0.4 },
 ];
+
+/** Where the beam shines at one moment. */
+export interface Beam {
+  lampX: number;
+  floorX: number;
+  /** From the lamp down to the floor. */
+  height: number;
+}
 
 /** Paints one row of the beam: bright in the middle, fading out at both sides. */
 export function createBeamProfile(): HTMLCanvasElement {
@@ -70,6 +84,49 @@ function getLampX(size: SceneSize, floorX: number): number {
   return size.middleX + (floorX - size.middleX) * LAMP_FOLLOWS;
 }
 
+/** Works out the beam that lights this spot on the floor. */
+export function getBeam(size: SceneSize, floorX: number): Beam {
+  return { lampX: getLampX(size, floorX), floorX, height: size.floorY - LAMP_Y };
+}
+
+/** How far down the beam this height is: 0 at the lamp, 1 at the floor. */
+export function getBeamProgress(beam: Beam, y: number): number {
+  return (y - LAMP_Y) / beam.height;
+}
+
+/** The middle of the beam, this far down. */
+export function getBeamMiddleX(beam: Beam, progress: number): number {
+  return mix(beam.lampX, beam.floorX, progress);
+}
+
+/** Half the width of the beam, this far down. */
+export function getBeamHalfWidth(progress: number): number {
+  return BEAM_TOP_WIDTH + BEAM_SPREAD * progress;
+}
+
+/** How far a bit of dust has sunk in total. `time` counts from when the light came on. */
+export function getDustFall(index: number, time: number): number {
+  return noise(index, 31) * DUST_START_SPREAD + time * (0.12 + 0.2 * noise(index, 32));
+}
+
+/** How far dust sinks before it starts again at the top. */
+export function getDustLoopLength(beam: Beam): number {
+  return beam.height - DUST_GAPS;
+}
+
+/** Where a bit of dust floats once it has sunk this far below the top. */
+export function getDustSpot(
+  beam: Beam,
+  index: number,
+  time: number,
+  fallen: number,
+): { x: number; y: number } {
+  const y = DUST_TOP + fallen;
+  const progress = getBeamProgress(beam, y);
+  const sway = Math.sin(noise(index, 33) * 6.3 + time * 0.035) * DUST_SWAY;
+  return { x: getBeamMiddleX(beam, progress) + sway * getBeamHalfWidth(progress), y };
+}
+
 /**
  * Draws the beam, the pool of light on the floor, the lamp and the dust in the light.
  * `time` counts from the moment the light came on, and `floorX` is where it points.
@@ -82,8 +139,7 @@ export function drawSpotlight(
   floorX: number,
 ): void {
   const { floorY } = size;
-  const lampX = getLampX(size, floorX);
-  const beamHeight = floorY - LAMP_Y;
+  const beam = getBeam(size, floorX);
 
   // It warms up quickly, then keeps a slight shimmer
   const strength = Math.min(1, 0.25 + time / 14) * (0.98 + 0.02 * Math.sin(time * 0.7));
@@ -91,9 +147,9 @@ export function drawSpotlight(
   // The beam, strip by strip
   const beamEnd = floorY + BEAM_BELOW_FLOOR;
   for (let y = LAMP_Y; y < beamEnd; y += BEAM_STRIP_HEIGHT) {
-    const progress = (y - LAMP_Y) / beamHeight;
-    const halfWidth = BEAM_TOP_WIDTH + BEAM_SPREAD * progress;
-    const x = lampX + (floorX - lampX) * progress;
+    const progress = getBeamProgress(beam, y);
+    const halfWidth = getBeamHalfWidth(progress);
+    const x = getBeamMiddleX(beam, progress);
     let opacity = strength * (0.34 - 0.17 * Math.min(1, progress));
     if (y > floorY - BEAM_FADE_ABOVE_FLOOR) {
       const fadeLength = BEAM_BELOW_FLOOR + BEAM_FADE_ABOVE_FLOOR;
@@ -106,18 +162,14 @@ export function drawSpotlight(
   // The pool on the floor, and the lamp
   const pool = { x: floorX, y: floorY, radiusX: POOL_RADIUS_X, radiusY: POOL_RADIUS_Y };
   drawGlow(context, { ...pool, opacity: strength }, POOL_STOPS);
-  const lamp = { x: lampX, y: LAMP_Y, radiusX: 26, radiusY: 20 };
+  const lamp = { x: beam.lampX, y: LAMP_Y, radiusX: 26, radiusY: 20 };
   drawGlow(context, { ...lamp, opacity: strength }, LAMP_STOPS);
 
   // Dust that sinks slowly, sways, and glints
   context.fillStyle = DUST_COLOR;
-  for (let i = 0; i < DUST_COUNT; i++) {
-    const fallen = noise(i, 31) * 400 + time * (0.12 + 0.2 * noise(i, 32));
-    const y = LAMP_Y + 16 + (fallen % (beamHeight - 24));
-    const progress = (y - LAMP_Y) / beamHeight;
-    const sway = Math.sin(noise(i, 33) * 6.3 + time * 0.035) * 0.62;
-    const halfWidth = BEAM_TOP_WIDTH + BEAM_SPREAD * progress;
-    const x = lampX + (floorX - lampX) * progress + sway * halfWidth;
+  const loopLength = getDustLoopLength(beam);
+  for (let i = 0; i < BEAM_DUST_COUNT; i++) {
+    const { x, y } = getDustSpot(beam, i, time, getDustFall(i, time) % loopLength);
     const radius = 0.35 + 0.3 * (i % 3);
     context.globalAlpha = strength * (0.25 + 0.3 * Math.sin(i * 1.7 + time * 0.12) ** 2);
     fillOval(context, x, y, radius, radius);

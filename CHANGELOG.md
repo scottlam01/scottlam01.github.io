@@ -4,6 +4,11 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Changed
+
+- The snap now opens onto a wine red stage curtain, with gold light bursting through the fingers. The curtain tears away as he flies past.
+- The hand turns into gold dust that drifts into the spotlight.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

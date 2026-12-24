@@ -1,3 +1,8 @@
+import { mix } from './math';
+
+/** The red, green and blue parts of a color, from 0 to 255. */
+export type Color = readonly [red: number, green: number, blue: number];
+
 /** Packs a color into one number, in the byte order that canvas image data uses. */
 export function packColor(red: number, green: number, blue: number): number {
   return ((255 << 24) | (blue << 16) | (green << 8) | red) >>> 0;
@@ -8,6 +13,12 @@ export function unpackColor(color: number): [red: number, green: number, blue: n
   return [color & 255, (color >> 8) & 255, (color >> 16) & 255];
 }
 
+/** Mixes two colors. A share of 0 gives the first one, and 1 the second. */
+export function mixColors(first: Color, second: Color, share: number): Color {
+  const [red, green, blue] = first.map((part, i) => mix(part, second[i], share));
+  return [red, green, blue];
+}
+
 /** Tells whether a packed color shows at all. */
 export function isVisible(color: number): boolean {
   return color >>> 24 !== 0;
@@ -16,9 +27,13 @@ export function isVisible(color: number): boolean {
 // Pixel colors, packed
 export const CLEAR = 0;
 export const BLACK = packColor(7, 6, 10);
-export const PURPLE = packColor(139, 92, 246);
-export const DEEP_PURPLE = packColor(76, 48, 140);
-export const PALE_PURPLE = packColor(221, 208, 255);
+export const BLACK_WINE = packColor(13, 4, 9);
+export const DEEP_WINE = packColor(124, 35, 64);
+export const BRIGHT_WINE = packColor(217, 74, 110);
+export const PALE_WINE = packColor(255, 211, 218);
+export const DARK_GOLD = packColor(107, 79, 20);
+export const STAGE_GOLD = packColor(201, 150, 42);
+export const PALE_GOLD = packColor(247, 220, 148);
 export const GOLD = packColor(255, 214, 110);
 export const CREAM = packColor(255, 243, 207);
 export const WHITE = packColor(255, 255, 255);
