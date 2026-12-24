@@ -11,7 +11,7 @@ import { getHandFrameIndex } from './hand';
 // When the light bursts out, just before the snap, is at its brightest, and starts to fade
 const RAYS_START = SNAP - 0.4;
 const RAYS_BRIGHTEST = SNAP + 0.6;
-const RAYS_FADE = SNAP + 2.5;
+const RAYS_FADE = SNAP + 1.8;
 
 // The light is soft, so it is put together at half size, which is much quicker to draw
 const SPARE_DETAIL = 0.5;

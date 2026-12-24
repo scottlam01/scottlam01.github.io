@@ -44,7 +44,7 @@ const BOB_HEIGHT = 1.5;
 const RISE_HEIGHT = 9;
 
 // On phones he flies far below the hand, so the spiral sinks to meet him in this time
-const SINK_STARTS = 15;
+const SINK_STARTS = HAND_BREAKS_UP + 3;
 const SINK_LENGTH = 9;
 const SINK_MARGIN = 14;
 
@@ -56,7 +56,7 @@ const PARTING_CLOSES = 170;
 
 // A mote picks its side this long before he reaches it. Where it is at this frame, just before
 // he gets to most of them, tells when that will be.
-const MEETING_FRAME = 22;
+const MEETING_FRAME = FLIGHT_STARTS + 4.5;
 const PICKS_SIDE_BEFORE = 2.5;
 
 // Once he has passed, the wake pulls the motes near his path along and makes them curl

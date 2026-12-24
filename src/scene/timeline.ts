@@ -34,17 +34,17 @@ export const SNAP = 6;
 /** The light rays let go of the hand. */
 export const RAYS_LEAVE = 7;
 /** The last light ray is gone. */
-export const RAYS_GONE = 12;
-/** The hand starts to turn into dust. */
-export const HAND_BREAKS_UP = 12;
+export const RAYS_GONE = 10;
+/** The hand starts to turn into dust. Everything after this moves along with it. */
+export const HAND_BREAKS_UP = 9;
 /** Nothing is left of the hand. */
-export const HAND_GONE = 19;
+export const HAND_GONE: number = HAND_BREAKS_UP + 7;
 /** The last of the dust is gone. */
-export const DUST_GONE = 47;
+export const DUST_GONE: number = HAND_BREAKS_UP + 35;
 
 // The flight
 /** He flies in from the right. */
-export const FLIGHT_STARTS = 17.5;
+export const FLIGHT_STARTS: number = HAND_BREAKS_UP + 5.5;
 /** How long he takes to cross the screen. */
 export const FLIGHT_LENGTH = 13;
 /** How long each part of his trail stays. */

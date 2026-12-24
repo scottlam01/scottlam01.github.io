@@ -90,7 +90,7 @@ const IMPACT_STOPS: GradientStops = [
   [1, 'rgba(229,181,68,0)'],
 ];
 
-const TWINKLE_LENGTH = 4;
+const TWINKLE_LENGTH = 3;
 
 const easeOut = gsap.parseEase('power3.out');
 const easeOutSoftly = gsap.parseEase('power2.out');

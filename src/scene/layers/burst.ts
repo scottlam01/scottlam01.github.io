@@ -113,8 +113,8 @@ function createTwinkles(size: SceneSize): Twinkle[] {
       twinkles.push({
         x,
         y,
-        // The further away, the later it lights up
-        startsAt: 1.6 + sparkDistance / 42 / burstScale + random.between(0, 1.5),
+        // The further away, the later it lights up. The last one is gone when he flies in.
+        startsAt: 1.6 + sparkDistance / 70 / burstScale + random.between(0, 1),
         arm: random.pick([1, 2, 2, 3]),
         color: random.pick([WHITE, CREAM, GOLD, PALE_WINE]),
       });

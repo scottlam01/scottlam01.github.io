@@ -6,7 +6,7 @@ import { HAND_FRAME_SIZE } from '../constants';
 import { clamp, mix, smooth } from '../math';
 import { scatter } from '../random';
 import type { SceneSize } from '../scene-size';
-import { DUST_GONE, FLIGHT_STARTS } from '../timeline';
+import { DUST_GONE, FLIGHT_STARTS, HAND_BREAKS_UP } from '../timeline';
 import type { DustMoment, GrainPath, MotePath, Spot } from './dust-motion';
 import {
   createGrainPath,
@@ -28,7 +28,7 @@ const POWDER_EXTRA_LIFETIME = 2.6;
 const POWDER_SMALLEST_SHARE = 0.4;
 
 // The motes go out one by one from this frame on. The last few stay on as dust in the beam.
-const MOTES_START_ENDING = 24;
+const MOTES_START_ENDING = HAND_BREAKS_UP + 12;
 const MOTES_ENDING_LENGTH = 21;
 const MOTE_FADE_LENGTH = 8;
 const LAST_MOTE_FADE_LENGTH = 5;
