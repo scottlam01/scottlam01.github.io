@@ -1,19 +1,19 @@
 import { drawGlow } from '../canvas-tools';
 import type { GradientStops } from '../canvas-tools';
-import { BLACK, CLEAR, CREAM, GOLD, PALE_WINE, WHITE } from '../colors';
+import { BLACK, CLEAR, SPARK_COLORS } from '../colors';
 import { EDGE_PADDING } from '../constants';
 import type { PixelGrid } from '../pixel-grid';
-import { setPixel } from '../pixel-grid';
 import { createSeededRandom } from '../random';
 import type { SceneSize } from '../scene-size';
 import { SNAP, SPARK_GATHERS } from '../timeline';
 
+const { white: WHITE, cream: CREAM, gold: GOLD, paleWine: PALE_WINE } = SPARK_COLORS;
+
 // The black page opens up in a circle that grows faster and faster
 const OPENING_START_RADIUS = 58;
 const OPENING_GROWTH = 0.95;
-const OPENING_RIM_WIDTH = 2;
 
-// Rays: pixel streaks that shoot out of the spark
+// Rays: streaks that shoot out of the spark
 const RAY_COUNT = 30;
 const RAY_SEED = 11;
 const RAY_START_RADIUS = 34;
@@ -21,7 +21,7 @@ const RAY_REACH = 215;
 const RAY_LIFETIME = 6;
 const RAY_FADE_STARTS = 3;
 
-// Twinkles: small plus signs that light up as the burst passes them
+// Twinkles: small stars that light up as the burst passes them
 const TWINKLE_SEED = 77;
 const TWINKLE_COUNT = 26;
 const TWINKLE_TRIES = 900;
@@ -38,21 +38,21 @@ const SPARK_STOPS: GradientStops = [
   [1, 'rgba(229,181,68,0)'],
 ];
 
-interface Ray {
+export interface Ray {
   angle: number;
   width: number;
   length: number;
   delay: number;
   speed: number;
-  color: number;
+  color: string;
 }
 
-interface Twinkle {
+export interface Twinkle {
   x: number;
   y: number;
   startsAt: number;
   arm: number;
-  color: number;
+  color: string;
 }
 
 /** The parts of the burst that stay the same while the stage keeps its size. */
@@ -121,45 +121,28 @@ function createTwinkles(size: SceneSize): Twinkle[] {
   return twinkles;
 }
 
-/** Draws the pixel part of the burst: the opening circle, the rays and the twinkles. */
-export function drawBurstPixels(
-  grid: PixelGrid,
-  size: SceneSize,
-  burst: Burst,
-  frame: number,
-): void {
-  const time = frame - SNAP;
-  if (time < 0) {
-    return;
-  }
-  drawOpening(grid, size, time);
-  for (const ray of burst.rays) {
-    drawRay(grid, size, ray, time);
-  }
-  for (const twinkle of burst.twinkles) {
-    drawTwinkle(grid, twinkle, time);
-  }
+/** How far the black page has opened up around the spark. */
+export function getOpeningRadius(size: SceneSize, time: number): number {
+  return OPENING_START_RADIUS * Math.exp(time * OPENING_GROWTH) * size.burstScale;
 }
 
-function drawOpening(grid: PixelGrid, size: SceneSize, time: number) {
-  // Make the circle see-through, so the curtain shows, with a pale rim around it
-  const radius = OPENING_START_RADIUS * Math.exp(time * OPENING_GROWTH) * size.burstScale;
+/** Blacks out everything the opening has not reached yet. Its rim is part of the snap light. */
+export function drawOpening(grid: PixelGrid, size: SceneSize, frame: number): void {
+  const radius = getOpeningRadius(size, frame - SNAP) + 1;
   for (let i = 0; i < grid.colors.length; i++) {
-    const distance = size.distanceToSpark[i];
-    if (distance < radius) {
-      grid.colors[i] = CLEAR;
-    } else if (distance < radius + OPENING_RIM_WIDTH) {
-      grid.colors[i] = PALE_WINE;
-    } else {
-      grid.colors[i] = BLACK;
-    }
+    grid.colors[i] = size.distanceToSpark[i] < radius ? CLEAR : BLACK;
   }
 }
 
-function drawRay(grid: PixelGrid, size: SceneSize, ray: Ray, time: number) {
+/** Where a ray is by now, from its back to its front, or null when it doesn't show. */
+export function getRayReach(
+  size: SceneSize,
+  ray: Ray,
+  time: number,
+): { back: number; front: number; fade: number } | null {
   const age = time + 0.5 - ray.delay;
   if (age <= 0 || age > RAY_LIFETIME) {
-    return;
+    return null;
   }
 
   // The front shoots out and slows down, and the back follows at the ray's length
@@ -168,40 +151,7 @@ function drawRay(grid: PixelGrid, size: SceneSize, ray: Ray, time: number) {
   const length = ray.length * Math.min(1, 0.45 + age * 0.3);
   const back = Math.max(RAY_START_RADIUS, front - length);
   const fade = age < RAY_FADE_STARTS ? 1 : Math.max(0, 1 - (age - RAY_FADE_STARTS) / 3.2);
-  const cosine = Math.cos(ray.angle);
-  const sine = Math.sin(ray.angle);
-
-  // Walk along the ray in half pixels, so there are no holes
-  for (let along = back; along < front; along += 0.5) {
-    // It is thickest two thirds of the way to the front, and pointed at both ends
-    const position = (along - back) / (front - back);
-    const width = ray.width * Math.min(position / 0.65, (1 - position) / 0.35) * fade;
-    if (width < 0.12 && age > 4.5) {
-      continue;
-    }
-    for (let across = -width; across <= width + 0.01; across += 0.5) {
-      setPixel(
-        grid,
-        size.sparkX + cosine * along - sine * across,
-        size.sparkY + sine * along + cosine * across,
-        ray.color,
-      );
-    }
-  }
-}
-
-function drawTwinkle(grid: PixelGrid, twinkle: Twinkle, time: number) {
-  const age = time - twinkle.startsAt;
-  if (age < -0.5 || age > 3.5) {
-    return;
-  }
-
-  // Draw a plus sign that is one pixel smaller while it appears and disappears
-  const arm = age >= 0.5 && age < 2.5 ? twinkle.arm : twinkle.arm - 1;
-  for (let offset = -arm; offset <= arm; offset++) {
-    setPixel(grid, twinkle.x + offset, twinkle.y, twinkle.color);
-    setPixel(grid, twinkle.x, twinkle.y + offset, twinkle.color);
-  }
+  return { back, front, fade };
 }
 
 /** Draws the smooth glow of the spark. It is largest at the snap. */

@@ -10,7 +10,7 @@ import {
 } from '../constants';
 import type { SceneSize } from '../scene-size';
 import type { Sprite } from '../sprites';
-import { HAND_BREAKS_UP, SNAP } from '../timeline';
+import { HAND_APPEARS, HAND_BREAKS_UP, SNAP } from '../timeline';
 import { getSparkBrightness } from './burst';
 
 const PIXELS_PER_FRAME = HAND_FRAME_SIZE * HAND_FRAME_SIZE;
@@ -18,17 +18,14 @@ const PIXELS_PER_FRAME = HAND_FRAME_SIZE * HAND_FRAME_SIZE;
 // How the flat drawing gets depth: brighter pixels than this are glove, darker ones are outline,
 // and the glove swells up over this many pixels to this height
 const OUTLINE_BRIGHTNESS = 230;
-const SWELL_WIDTH = 10;
-const SWELL_HEIGHT = 9;
-const SMOOTHING_PASSES = 9;
+const SWELL_WIDTH = 8;
+const SWELL_HEIGHT = 7;
+const SMOOTHING_PASSES = 6;
 const DIAGONAL_STEP = 1.4;
 
 // The spark burns this far in front of the drawing, and fades over this distance
-const SPARK_HEIGHT = 13;
-const SPARK_FALLOFF = 30;
-
-// Pixels with more red than blue by this much are the drawn gold spark, not the glove
-const GOLD_DIFFERENCE = 60;
+const SPARK_HEIGHT = 10;
+const SPARK_FALLOFF = 24;
 
 // The gold glow is two blurs on top of each other. The hand that casts it is drawn far off
 // to the side, so that only its glow lands on the screen.
@@ -139,36 +136,33 @@ export function lightHand(
     }
     let [red, green, blue] = unpackColor(color);
 
-    // Skip the drawn gold spark, because it is bright already
-    if (red - blue < GOLD_DIFFERENCE) {
-      // The direction this bit of surface faces, scaled to length 1
-      const facingZ = 1 / Math.hypot(surface.slopesX[i], surface.slopesY[i], 1);
-      const facingX = surface.slopesX[i] * facingZ;
-      const facingY = surface.slopesY[i] * facingZ;
+    // The direction this bit of surface faces, scaled to length 1
+    const facingZ = 1 / Math.hypot(surface.slopesX[i], surface.slopesY[i], 1);
+    const facingX = surface.slopesX[i] * facingZ;
+    const facingY = surface.slopesY[i] * facingZ;
 
-      // A soft lamp above and to the left
-      const lamp = Math.max(0, -0.45 * facingX - 0.62 * facingY + 0.64 * facingZ);
-      const base = 0.8 + 0.27 * lamp;
+    // A soft lamp above and to the left. It is weak, so that the drawn shading stays flat.
+    const lamp = Math.max(0, -0.45 * facingX - 0.62 * facingY + 0.64 * facingZ);
+    const base = 0.94 + 0.08 * lamp;
 
-      // The spark lights what faces it, and less the further away it is
-      const toSparkX = SPARK_COLUMN - (i % HAND_FRAME_SIZE);
-      const toSparkY = SPARK_ROW - Math.floor(i / HAND_FRAME_SIZE);
-      const toSparkZ = SPARK_HEIGHT - surface.heights[i];
-      const distance = Math.hypot(toSparkX, toSparkY, toSparkZ);
-      const facesSpark =
-        (facingX * toSparkX + facingY * toSparkY + facingZ * toSparkZ) / distance;
-      const falloff = 1 + (distance / SPARK_FALLOFF) ** 2;
-      const spark = (sparkBrightness * 2.1 * Math.max(0, facesSpark)) / falloff;
+    // The spark lights what faces it, and less the further away it is
+    const toSparkX = SPARK_COLUMN - (i % HAND_FRAME_SIZE);
+    const toSparkY = SPARK_ROW - Math.floor(i / HAND_FRAME_SIZE);
+    const toSparkZ = SPARK_HEIGHT - surface.heights[i];
+    const distance = Math.hypot(toSparkX, toSparkY, toSparkZ);
+    const facesSpark =
+      (facingX * toSparkX + facingY * toSparkY + facingZ * toSparkZ) / distance;
+    const falloff = 1 + (distance / SPARK_FALLOFF) ** 2;
+    const spark = (sparkBrightness * 2.1 * Math.max(0, facesSpark)) / falloff;
 
-      // Wine red light from the curtain falls on the edges that face away from the lamp
-      const rim =
-        curtainLight * Math.max(0, 0.75 * facingX + 0.5 * facingY) * (1 - facingZ) * 1.5;
+    // Wine red light from the curtain falls on the edges that face away from the lamp
+    const rim =
+      curtainLight * Math.max(0, 0.75 * facingX + 0.5 * facingY) * (1 - facingZ) * 1.5;
 
-      // Add it all up
-      red = red * (base - 0.09 * curtainLight) + 255 * spark * 0.8 + 165 * rim;
-      green = green * (base - 0.12 * curtainLight) + 205 * spark * 0.75 + 60 * rim;
-      blue = blue * base + 110 * spark * 0.6 + 155 * rim;
-    }
+    // Add it all up
+    red = red * (base - 0.09 * curtainLight) + 255 * spark * 0.8 + 165 * rim;
+    green = green * (base - 0.12 * curtainLight) + 205 * spark * 0.75 + 60 * rim;
+    blue = blue * base + 110 * spark * 0.6 + 155 * rim;
 
     litColors[i] = packColor(Math.min(255, red), Math.min(255, green), Math.min(255, blue));
   }
@@ -182,7 +176,8 @@ export function getHandBeat(frame: number): number {
 
 /** Which of the hand's drawings to show. */
 export function getHandFrameIndex(frame: number): number {
-  return Math.min(HAND_FRAME_COUNT - 1, Math.floor(frame));
+  const frameIndex = Math.floor(frame) - HAND_APPEARS;
+  return Math.max(0, Math.min(HAND_FRAME_COUNT - 1, frameIndex));
 }
 
 export interface HandLayer {
@@ -231,7 +226,7 @@ export function drawHandShadow(
   drawSoftCopy(context, silhouette.canvas, {
     x: size.handLeft + 13 - 8 * brightness,
     y: size.handTop + 16 - 5 * brightness,
-    size: HAND_FRAME_SIZE * size.handScale,
+    size: HAND_FRAME_SIZE,
     grow: 1.12 + 0.42 * brightness,
     spread: 5 + 9 * brightness,
     opacity: 0.62 * fade,
@@ -256,7 +251,6 @@ export function drawHandGlow(
 
   // Canvas shadows ignore the canvas scale, so scale their numbers here
   silhouette.trace(hand.image, getHandFrameIndex(beat), HAND_FRAME_SIZE, GLOW_GOLD);
-  const handSize = HAND_FRAME_SIZE * size.handScale;
   context.save();
   context.shadowColor = GLOW_GOLD;
   context.shadowOffsetX = GLOW_OFFSET * LIGHT_DETAIL;
@@ -267,8 +261,8 @@ export function drawHandGlow(
       silhouette.canvas,
       size.handLeft - GLOW_OFFSET,
       size.handTop,
-      handSize,
-      handSize,
+      HAND_FRAME_SIZE,
+      HAND_FRAME_SIZE,
     );
   }
   context.restore();

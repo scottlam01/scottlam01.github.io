@@ -158,7 +158,7 @@ function cutHandShadow(
   for (let i = 0; i < SHADOW_COPY_COUNT; i++) {
     const progress = i / SHADOW_COPY_COUNT;
     const grow = SHADOW_SMALLEST + SHADOW_GROWTH * progress ** 1.25;
-    const copySize = HAND_FRAME_SIZE * size.handScale * grow;
+    const copySize = HAND_FRAME_SIZE * grow;
     context.globalAlpha = SHADOW_OPACITY * (1 - SHADOW_FADE * progress);
     context.drawImage(
       silhouette.canvas,

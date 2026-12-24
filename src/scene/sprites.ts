@@ -5,8 +5,13 @@ import { setPixel } from './pixel-grid';
 
 const SPRITE_URLS = {
   hand: '/sprites/hand/snap.png',
-  character: '/sprites/character/walk-in.png',
+  handFront: '/sprites/hand/snap-front.png',
   flyer: '/sprites/character/fly.png',
+  boxWalk: '/sprites/character/box-walk.png',
+  boxFly: '/sprites/character/box-fly.png',
+  jump: '/sprites/character/jump.png',
+  mouth: '/sprites/character/mouth.png',
+  idle: '/sprites/character/idle.png',
 };
 
 /** A sprite sheet, both as a picture and as readable pixels. */
@@ -20,12 +25,17 @@ export type SpriteSet = Record<keyof typeof SPRITE_URLS, Sprite>;
 
 /** Loads and decodes every sprite sheet of the scene. */
 export async function loadSprites(): Promise<SpriteSet> {
-  const [hand, character, flyer] = await Promise.all([
+  const [hand, handFront, flyer, boxWalk, boxFly, jump, mouth, idle] = await Promise.all([
     loadSprite(SPRITE_URLS.hand),
-    loadSprite(SPRITE_URLS.character),
+    loadSprite(SPRITE_URLS.handFront),
     loadSprite(SPRITE_URLS.flyer),
+    loadSprite(SPRITE_URLS.boxWalk),
+    loadSprite(SPRITE_URLS.boxFly),
+    loadSprite(SPRITE_URLS.jump),
+    loadSprite(SPRITE_URLS.mouth),
+    loadSprite(SPRITE_URLS.idle),
   ]);
-  return { hand, character, flyer };
+  return { hand, handFront, flyer, boxWalk, boxFly, jump, mouth, idle };
 }
 
 async function loadSprite(url: string): Promise<Sprite> {

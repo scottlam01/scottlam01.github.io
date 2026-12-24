@@ -28,7 +28,7 @@ const FULL_CIRCLE = Math.PI * 2;
 // The hand dissolves from the spark outwards. The furthest pixels leave this much later.
 const DISSOLVE_LENGTH = 4.3;
 const DISSOLVE_ROUGHNESS = 0.8;
-const FURTHEST_PIXEL = 72;
+const FURTHEST_PIXEL = 51;
 
 // The spiral: two arms on a tilted disc that turns slowly
 const ARM_COUNT = 2;
@@ -162,8 +162,8 @@ export function createMotePath(
 export function getDustMoment(size: SceneSize, frame: number): DustMoment {
   // The beam that lights his walk. Before he walks in, it waits at his first step.
   // The number of words only changes the headline, so any number will do here.
-  const timeline = createTimeline(size.paceCount, 1);
-  const lightX = getTrailingLightX(size, timeline, Math.max(0, frame - WALK_STARTS));
+  const timeline = createTimeline(size.paceCount, size.overshoot, 1);
+  const lightX = getTrailingLightX(size, timeline, Math.max(WALK_STARTS, frame));
 
   const flightTime = frame - FLIGHT_STARTS;
   return {
@@ -184,8 +184,7 @@ export function getSpiralSpot(moment: DustMoment, path: GrainPath, frame: number
   const age = Math.max(0, frame - path.startsAt);
   const progress = 1 - Math.exp(-((age / SPIRAL_EASE) ** 1.5));
   const angle = path.startAngle + path.turn * progress + TURN_SPEED * age * progress;
-  const startDistance = path.startDistance * size.handScale;
-  const distance = mix(startDistance, path.reach * spiralRadius, progress);
+  const distance = mix(path.startDistance, path.reach * spiralRadius, progress);
   const tilt = mix(1, DISC_TILT, progress);
 
   // It rises first, then hangs and bobs

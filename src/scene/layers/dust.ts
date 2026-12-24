@@ -1,12 +1,12 @@
 import type { GradientStops } from '../canvas-tools';
-import { addStops, clearCanvas, getContext } from '../canvas-tools';
+import { addStops, clearCanvas, fillOval, getContext } from '../canvas-tools';
 import type { Color } from '../colors';
 import { CREAM, GOLD, isVisible, mixColors, unpackColor } from '../colors';
 import { HAND_FRAME_SIZE } from '../constants';
 import { clamp, mix, smooth } from '../math';
 import { scatter } from '../random';
 import type { SceneSize } from '../scene-size';
-import { DUST_GONE } from '../timeline';
+import { DUST_GONE, FLIGHT_STARTS } from '../timeline';
 import type { DustMoment, GrainPath, MotePath, Spot } from './dust-motion';
 import {
   createGrainPath,
@@ -228,7 +228,10 @@ export function drawDust(
   { grains, glow }: Dust,
   frame: number,
 ): void {
-  clearCanvas(context, size.pixelSize);
+  // The snap light is on the same canvas, and it clears it while it plays
+  if (frame >= FLIGHT_STARTS) {
+    clearCanvas(context, size.pixelSize);
+  }
   const moment = getDustMoment(size, frame);
 
   // His face, which the motes stay away from
@@ -250,8 +253,8 @@ export function drawDust(
       const opacity = smooth((grain.endsAt - frame) / grain.fadeLength);
       context.fillStyle = getGrainColor(grain, frame);
       context.globalAlpha = opacity;
-      const width = size.handScale * mix(POWDER_SMALLEST_SHARE, 1, opacity);
-      drawSquare(context, size, getSpiralSpot(moment, grain, frame), width);
+      const width = mix(POWDER_SMALLEST_SHARE, 1, opacity);
+      drawDot(context, getSpiralSpot(moment, grain, frame), width);
     }
   }
 }
@@ -264,7 +267,7 @@ function drawMote(
   grain: Grain,
   mote: Mote,
 ) {
-  const { size, frame } = moment;
+  const { frame } = moment;
   const spot = getMoteSpot(moment, grain, mote);
   const { x, y, gathered } = spot;
 
@@ -286,34 +289,27 @@ function drawMote(
   context.drawImage(glow, x - glowRadius, y - glowRadius, glowRadius * 2, glowRadius * 2);
 
   // 3. The mote itself. In the beam it cools back to cream, to match the dust there.
-  const width = mix(size.handScale, mix(mote.size, SIZE_IN_BEAM, gathered), settled);
+  const width = mix(1, mix(mote.size, SIZE_IN_BEAM, gathered), settled);
   if (gathered > 0) {
     context.fillStyle = grain.colors[Math.round(LAST_WARM_STEP * (1 - gathered / 2))];
   } else {
     context.fillStyle = getGrainColor(grain, frame);
   }
   context.globalAlpha = Math.min(1, opacity);
-  drawSquare(context, size, spot, width);
+  drawDot(context, spot, width);
 
   // 4. A star opens and closes as it twinkles
   if (mote.isStar) {
     const length = width * STAR_LENGTH;
     const starOpacity = opacity * settled * twinkle * STAR_OPACITY * (1 - gathered);
     context.globalAlpha = Math.min(1, starOpacity);
-    context.fillRect(x - length / 2, y - width / 2, length, width);
-    context.fillRect(x - width / 2, y - length / 2, width, length);
+    fillOval(context, x, y, length / 2, width * 0.3);
+    fillOval(context, x, y, width * 0.3, length / 2);
   }
 }
 
-// Draws a square around a spot, on whole screen pixels so that it stays sharp
-function drawSquare(
-  context: CanvasRenderingContext2D,
-  { pixelSize }: SceneSize,
-  { x, y }: Spot,
-  side: number,
-) {
-  const left = Math.round((x - side / 2) * pixelSize) / pixelSize;
-  const top = Math.round((y - side / 2) * pixelSize) / pixelSize;
-  const sharpSide = Math.max(1, Math.round(side * pixelSize)) / pixelSize;
-  context.fillRect(left, top, sharpSide, sharpSide);
+// Draws a round grain about as large as a square of this width
+function drawDot(context: CanvasRenderingContext2D, { x, y }: Spot, width: number) {
+  const radius = width * 0.56;
+  fillOval(context, x, y, radius, radius);
 }

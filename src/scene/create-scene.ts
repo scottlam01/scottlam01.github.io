@@ -3,8 +3,6 @@ import type { Silhouette } from './canvas-tools';
 import { clearCanvas, createSilhouette, getContext } from './canvas-tools';
 import { BLACK, CLEAR } from './colors';
 import {
-  CHARACTER_FEET_ROW,
-  CHARACTER_MIDDLE_COLUMN,
   EDGE_PADDING,
   FLIGHT_HEIGHT,
   FLYER_FRAME_SIZE,
@@ -15,14 +13,12 @@ import {
 import type { Burst } from './layers/burst';
 import {
   createBurst,
-  drawBurstPixels,
+  drawOpening,
   drawSparkGlow,
 } from './layers/burst';
 import {
   drawCharacter,
   drawLightOnCharacter,
-  getCharacterFrame,
-  getCharacterPose,
   getTrailingLightX,
 } from './layers/character';
 import type { Curtain } from './layers/curtain';
@@ -48,6 +44,8 @@ import {
 import { createHeadlineLayer } from './layers/headline';
 import type { LightRays } from './layers/rays';
 import { createLightRays, drawLightRays } from './layers/rays';
+import type { Bloom } from './layers/snap-light';
+import { createBloom, drawSnapLight } from './layers/snap-light';
 import { createBeamProfile, drawFloorShadow, drawSpotlight } from './layers/spotlight';
 import type { PixelGrid } from './pixel-grid';
 import { createPixelGrid } from './pixel-grid';
@@ -62,10 +60,10 @@ import {
   FLIGHT_LENGTH,
   FLIGHT_STARTS,
   FRAME_DURATION_MS,
+  HAND_APPEARS,
   HAND_BREAKS_UP,
   HAND_FADE_IN,
   HAND_GONE,
-  HAND_HOLD,
   SNAP,
   TEAR_LENGTH,
   WALK_STARTS,
@@ -133,6 +131,7 @@ interface SceneArt {
   lightRays: LightRays;
   beamProfile: HTMLCanvasElement;
   silhouette: Silhouette;
+  bloom: Bloom;
 }
 
 // What depends on the size of the stage
@@ -145,7 +144,7 @@ interface SceneLayout {
   characterGrid: PixelGrid;
 }
 
-/** Creates the hero's canvas scene: the snap, the flight, the walk and the idling character. */
+/** Creates the hero's canvas scene: the snap, the flight, the box, the jump and the idling. */
 export function createScene({ canvases, stage, headlineWords, details }: SceneOptions): Scene {
   const contexts = {
     wall: getContext(canvases.wall),
@@ -161,7 +160,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
   let layout: SceneLayout | null = null;
   let loading: Promise<void> | null = null;
   let mode: 'hidden' | 'intro' | 'finished' = 'hidden';
-  // The time in animation frames. It is below 0 while the hand fades in and holds still.
+  // The time in animation frames
   let frame = 0;
   let handDrawnAt: number | null = null;
   let isPaused = false;
@@ -186,6 +185,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
       lightRays: createLightRays(),
       beamProfile: createBeamProfile(),
       silhouette: createSilhouette(),
+      bloom: createBloom(),
     };
 
     // The finished scene may already be waiting for the art, so draw it now
@@ -206,9 +206,15 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
       stage.clientWidth,
       stage.clientHeight,
       textBottom,
-      window.devicePixelRatio,
     );
-    const timeline = createTimeline(size.paceCount, headlineWords.length);
+    const timeline = createTimeline(size.paceCount, size.overshoot, headlineWords.length);
+
+    // On a wider stage the walk is longer. Once the page is lit, keep his place in what follows,
+    // so that he doesn't have to walk again.
+    if (mode === 'finished') {
+      frame = layout ? frame + timeline.lightsUp - layout.timeline.lightsUp : timeline.standing;
+    }
+
     placeCanvases(size);
     layout = {
       size,
@@ -222,11 +228,6 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
 
     // A resized canvas is empty, so the hand has to be drawn again
     handDrawnAt = null;
-
-    // On a wider stage the walk is longer. Don't make him walk again if he had arrived.
-    if (mode === 'finished') {
-      frame = Math.max(frame, timeline.standing);
-    }
   }
 
   function placeCanvases(size: SceneSize) {
@@ -248,28 +249,23 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
       canvas.style.top = `${-EDGE_PADDING * pixelSize}px`;
     }
 
-    // The hand has its own small canvas, placed on whole CSS pixels
-    const handSize = `${HAND_FRAME_SIZE * size.handScale * pixelSize}px`;
+    // The hand has its own small canvas, on the same pixel grid
+    const handSize = `${HAND_FRAME_SIZE * pixelSize}px`;
     canvases.hand.width = HAND_FRAME_SIZE;
     canvases.hand.height = HAND_FRAME_SIZE;
     canvases.hand.style.width = handSize;
     canvases.hand.style.height = handSize;
-    canvases.hand.style.left = `${Math.round((size.handLeft - EDGE_PADDING) * pixelSize)}px`;
-    canvases.hand.style.top = `${Math.round((size.handTop - EDGE_PADDING) * pixelSize)}px`;
+    canvases.hand.style.left = `${(size.handLeft - EDGE_PADDING) * pixelSize}px`;
+    canvases.hand.style.top = `${(size.handTop - EDGE_PADDING) * pixelSize}px`;
   }
 
   // ---------- The clock ----------
 
   function tick(_time: number, deltaTimeMs: number) {
-    // The first moments only fade the hand in, so there is nothing to redraw
     frame += deltaTimeMs / FRAME_DURATION_MS;
-    if (frame < 0) {
-      placeHandAndShake();
-    } else {
-      drawScene();
-    }
+    drawScene();
 
-    // Tell the page once when he stops and the lights come up
+    // Tell the page once when the box lands in the middle and the lights come up
     if (handleLightsUp && layout && frame >= layout.timeline.lightsUp) {
       const onLightsUp = handleLightsUp;
       handleLightsUp = null;
@@ -319,12 +315,12 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     showCanvas(canvases.light, true);
     showCanvas(canvases.character, time >= FLIGHT_STARTS);
     showCanvas(canvases.hand, time < HAND_GONE);
-    showCanvas(canvases.dust, time >= HAND_BREAKS_UP && time < DUST_GONE);
+    showCanvas(canvases.dust, time >= SNAP && time < DUST_GONE);
     placeHandAndShake();
   }
 
   function drawSnap(sceneArt: SceneArt, sceneLayout: SceneLayout, time: number) {
-    const { sprites, silhouette, lightRays } = sceneArt;
+    const { sprites, silhouette, lightRays, bloom } = sceneArt;
     const { size, curtain, burst, burstGrid } = sceneLayout;
 
     // The curtain and the hand's shadow on it. Both only show from the snap on.
@@ -339,15 +335,16 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     drawSparkGlow(contexts.light, size, time);
     drawLightRays(contexts.light, size, lightRays, sprites.hand, silhouette, time);
 
-    // The pixel burst
-    drawBurstPixels(burstGrid, size, burst, time);
+    // The black page opens up, and the light of the snap goes over everything
+    drawOpening(burstGrid, size, time);
+    drawSnapLight(contexts.dust, size, burst, sprites.hand, sprites.handFront, bloom, time);
   }
 
   function drawSpotlightScene(sceneArt: SceneArt, sceneLayout: SceneLayout, time: number) {
     const { sprites, silhouette, beamProfile } = sceneArt;
     const { size, timeline, curtain, burstGrid, characterGrid } = sceneLayout;
     const flightTime = time - FLIGHT_STARTS;
-    const walkTime = time - WALK_STARTS;
+    const isWalking = time >= WALK_STARTS;
     const isFlying = flightTime <= FLIGHT_LENGTH;
     const isTearing = flightTime < TEAR_LENGTH;
 
@@ -363,26 +360,16 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     }
 
     // 2. The spotlight follows him a moment later, in the air and on the ground
-    const pose = walkTime < 0 ? null : getCharacterPose(timeline, walkTime);
-    const lightX = pose
-      ? getTrailingLightX(size, timeline, walkTime)
+    const lightX = isWalking
+      ? getTrailingLightX(size, timeline, time)
       : getFlyerX(size, flightTime - LIGHT_DELAY_IN_FLIGHT);
     clearCanvas(contexts.light, LIGHT_DETAIL);
     drawSpotlight(contexts.light, size, beamProfile, flightTime, lightX);
 
     // 3. His shadow on the floor, then himself
     characterGrid.colors.fill(CLEAR);
-    if (pose) {
-      drawFloorShadow(contexts.light, size, {
-        image: sprites.character.image,
-        frame: getCharacterFrame(pose),
-        x: size.middleX + pose.offsetX,
-        middleColumn: CHARACTER_MIDDLE_COLUMN,
-        feetRow: CHARACTER_FEET_ROW,
-        height: 0,
-        strength: 0.9,
-      });
-      drawCharacter(characterGrid, size, sprites.character, pose);
+    if (isWalking) {
+      drawCharacter(characterGrid, contexts.light, size, sprites, timeline, time);
     } else if (isFlying) {
       const flyerFrame = {
         index: getFlyerFrameIndex(flightTime),
@@ -406,8 +393,8 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
       drawFlyer(characterGrid, size, sprites.flyer, flightTime);
     }
     contexts.character.putImageData(characterGrid.imageData, 0, 0);
-    if (pose) {
-      drawLightOnCharacter(contexts.character, size, pose);
+    if (isWalking) {
+      drawLightOnCharacter(contexts.character, size, timeline, time);
     }
   }
 
@@ -448,7 +435,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
     }
 
     // At the very start the hand and its glow fade in, and the hand grows to its full size
-    const progress = easeOut(gsap.utils.clamp(0, 1, (frame + HAND_HOLD) / HAND_FADE_IN));
+    const progress = easeOut(gsap.utils.clamp(0, 1, (frame - HAND_APPEARS) / HAND_FADE_IN));
     const scale = HAND_FADE_IN_SCALE + (1 - HAND_FADE_IN_SCALE) * progress;
     canvases.hand.style.transform = progress < 1 ? `scale(${scale.toFixed(4)})` : shake;
     canvases.hand.style.opacity = progress.toFixed(3);
@@ -483,7 +470,7 @@ export function createScene({ canvases, stage, headlineWords, details }: SceneOp
 
     playIntro(onLightsUp) {
       mode = 'intro';
-      frame = -HAND_HOLD;
+      frame = HAND_APPEARS;
       handleLightsUp = onLightsUp;
       drawScene();
       updateClock();

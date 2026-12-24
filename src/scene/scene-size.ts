@@ -1,4 +1,5 @@
 import {
+  BOX_HALF_WIDTH,
   CHARACTER_FEET_ROW,
   EDGE_PADDING,
   PACE_LENGTH,
@@ -12,10 +13,9 @@ const PIXELS_ACROSS = 190;
 const PIXELS_DOWN = 175;
 const SMALLEST_PIXEL = 2;
 
-// The hand is drawn a bit smaller than the rest. This spot in its drawing goes in the middle.
-const HAND_SCALE = 0.78;
-const HAND_MIDDLE_COLUMN = 60;
-const HAND_MIDDLE_ROW = 84;
+// This spot in the drawing of the hand goes in the middle
+const HAND_MIDDLE_COLUMN = 47;
+const HAND_MIDDLE_ROW = 52;
 
 // The floor sits this far below the middle, and never closer than this to the bottom
 const FLOOR_BELOW_MIDDLE = 44;
@@ -28,6 +28,9 @@ const WIDE_LAYOUT_MIN_WIDTH = 768;
 const SPARE_ROOM_ABOVE_HEAD = 0.4;
 const SPACE_BELOW_FEET_PX = 24;
 
+// How far past the middle he walks under the box, as a share of the width of the stage
+const OVERSHOOT_SHARE = 0.25;
+
 // The burst was designed for a screen where the furthest corner is this far from the spark
 const BURST_DESIGN_REACH = 195;
 
@@ -37,8 +40,6 @@ export interface SceneSize {
   height: number;
   /** Size of one pixel of the pixel art, in CSS pixels. */
   pixelSize: number;
-  /** Size of one pixel of the hand, compared with the other pixels. */
-  handScale: number;
   handLeft: number;
   handTop: number;
   sparkX: number;
@@ -50,7 +51,10 @@ export interface SceneSize {
   /** The middle of the stage, where he ends up. */
   middleX: number;
   floorY: number;
+  /** Walking drawings from where he starts, out of sight, to the middle. */
   paceCount: number;
+  /** How far past the middle he walks at first, in pixels. */
+  overshoot: number;
 }
 
 /**
@@ -61,7 +65,6 @@ export function createSceneSize(
   stageWidth: number,
   stageHeight: number,
   textBottom: number,
-  devicePixelRatio: number,
 ): SceneSize {
   // Whole pixel sizes only, so the pixel art stays even
   const pixelSize = Math.max(
@@ -73,13 +76,11 @@ export function createSceneSize(
   const middleX = width >> 1;
   const middleY = height >> 1;
 
-  // The hand is smaller, but still lands on whole screen pixels so that it stays sharp
-  const handScreenPixels = Math.max(1, Math.round(pixelSize * HAND_SCALE * devicePixelRatio));
-  const handScale = handScreenPixels / devicePixelRatio / pixelSize;
-  const handLeft = middleX - HAND_MIDDLE_COLUMN * handScale;
-  const handTop = middleY - HAND_MIDDLE_ROW * handScale;
-  const sparkX = handLeft + SPARK_COLUMN * handScale;
-  const sparkY = handTop + SPARK_ROW * handScale;
+  // The hand is on the same pixel grid as everything else
+  const handLeft = middleX - HAND_MIDDLE_COLUMN;
+  const handTop = middleY - HAND_MIDDLE_ROW;
+  const sparkX = handLeft + SPARK_COLUMN;
+  const sparkY = handTop + SPARK_ROW;
 
   // Measure once how far each pixel is from the spark, because the burst needs it every frame
   const distanceToSpark = new Float32Array(width * height);
@@ -106,17 +107,19 @@ export function createSceneSize(
     floorY = Math.min(height - EDGE_PADDING - FLOOR_ABOVE_BOTTOM, middleY + FLOOR_BELOW_MIDDLE);
   }
 
-  // Count whole rounds of walking, so that he always stops on the same foot.
-  // He starts at least half his width off screen.
-  const walkDistance = width / 2 - EDGE_PADDING + 12;
+  // Count whole rounds of walking. The box starts out of sight, also from under the padding.
+  const walkDistance = width / 2 + BOX_HALF_WIDTH;
   const paceCount =
     WALK_FRAME_COUNT * Math.ceil(walkDistance / (WALK_FRAME_COUNT * PACE_LENGTH));
+
+  // He walks past the middle to about three quarters of the stage, in whole paces
+  const overshoot =
+    PACE_LENGTH * Math.round((stageWidth / pixelSize) * OVERSHOOT_SHARE / PACE_LENGTH);
 
   return {
     width,
     height,
     pixelSize,
-    handScale,
     handLeft,
     handTop,
     sparkX,
@@ -126,5 +129,6 @@ export function createSceneSize(
     middleX,
     floorY,
     paceCount,
+    overshoot,
   };
 }

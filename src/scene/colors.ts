@@ -36,9 +36,17 @@ export const STAGE_GOLD = packColor(201, 150, 42);
 export const PALE_GOLD = packColor(247, 220, 148);
 export const GOLD = packColor(255, 214, 110);
 export const CREAM = packColor(255, 243, 207);
-export const WHITE = packColor(255, 255, 255);
 
 // Colors for the smooth layers
 export const GLOW_GOLD = '#e5b544';
 export const SHADOW_COLOR = '#05030c';
 export const DUST_COLOR = '#fff3cf';
+
+// The sparks, streaks and twinkles of the snap
+export const SPARK_COLORS = {
+  white: '#fff',
+  cream: '#fff3cf',
+  gold: '#ffd66e',
+  deepGold: '#e5b544',
+  paleWine: '#ffd3da',
+};

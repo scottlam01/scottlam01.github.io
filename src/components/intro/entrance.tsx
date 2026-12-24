@@ -29,7 +29,7 @@ const NO_SCRIPT_STYLES = `
     visibility: visible !important;
     opacity: 1 !important;
   }
-  [data-hero-headline] { color: var(--color-ink) !important; }
+  [data-hero-headline] { --beam: 1 !important; }
 `;
 
 interface EntranceProps {
