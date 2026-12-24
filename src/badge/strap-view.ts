@@ -25,6 +25,9 @@ const OWN_TWIST_LENGTH = 30;
 // Slices this many art pixels above the container are out of view
 const OUT_OF_VIEW = 8;
 
+// The strap fades in from the dark over this many art pixels at the top
+const FADE_LENGTH = 40;
+
 // Which way each half of the strap goes, and its own twist in radians
 const FAR_HALF = { direction: 1, ownTwist: -0.22 };
 const NEAR_HALF = { direction: -1, ownTwist: 0.16 };
@@ -96,6 +99,7 @@ export function createStrapView(art: LanyardArt): StrapView {
 
     resize(size) {
       resizeCanvas(canvas, size.width, size.height, size.pixelRatio);
+      canvas.style.maskImage = `linear-gradient(transparent, #000 ${FADE_LENGTH * size.scale}px)`;
     },
 
     draw(swing, pose) {
