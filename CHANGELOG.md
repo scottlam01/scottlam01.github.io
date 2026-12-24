@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - An intro: "Click to Start", a countdown, a finger snap, and a pixel art character who flies past, walks in under a spotlight and stays beside the headline.
