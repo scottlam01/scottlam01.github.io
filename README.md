@@ -33,6 +33,7 @@ Built with Next.js, React, TypeScript, Tailwind CSS and GSAP.
 public/sprites/     the drawings
 public/vote/        a temporary page where friends vote on colors
 docs/images/        pictures for this page
+scripts/            picks the next version number
 src/
   app/              the page, fonts and colors
   content/          words and links

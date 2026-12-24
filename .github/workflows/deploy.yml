@@ -35,3 +35,27 @@ jobs:
           path: out
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Once the site is live, a version number that is new gets a tag and a release page
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released."
+            exit 0
+          fi
+          # The notes are the part of the changelog under this version's heading
+          awk -v heading="## [$version]" '
+            index($0, "## [") == 1 { is_inside = index($0, heading) == 1; next }
+            is_inside
+          ' CHANGELOG.md > notes.md
+          gh release create "v$version" --title "v$version" --notes-file notes.md \
+            --target "$GITHUB_SHA"
