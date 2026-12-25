@@ -10,6 +10,7 @@ The projects I've built, all on one page, with a pixel art me to welcome you in.
 
 - The intro runs on canvas. The code moves the pixel art and draws the curtain, dust, light and shadows, without a game engine or a 3D library.
 - An ID badge hangs next to the summary. You can drag it, throw it and flip it.
+- The projects stand on a spiral staircase of curved cards that turns as you scroll. A small WebGL shader draws it, and it only draws while something moves.
 - You can skip the intro once it starts, play it again, or pause the character. It plays once per browser session.
 - Nothing plays until you click. The site also works by keyboard and fits phone screens.
 - There's no server. GitHub Actions builds the site and publishes it to GitHub Pages.
@@ -43,8 +44,11 @@ src/
     intro/          Click to Start, countdown and skip button
     about/          the summary, ID badge and quick facts
     projects/       the projects section
+    skills/         what I work with
+    contact/        the invitation to get in touch
     ui/             small shared parts
   badge/            draws and swings the ID badge, without React
+  spiral/           draws and turns the staircase of projects, without React
   scene/            draws the intro on canvas, without React
     layers/         one file for each thing it draws
 ```
@@ -72,6 +76,8 @@ Then open http://localhost:3000. `npm run lint` checks the code, and `npm run bu
 | Fonts | `src/app/layout.tsx` |
 | When each part of the intro happens, after the countdown | `src/scene/timeline.ts`, counted in frames at 12 a second |
 | The box, the jump and the glance, step by step | `src/scene/entrance-steps.ts` |
+| Shape of the project staircase | `src/spiral/shape.ts` |
+| Background behind the projects | `.projects-scenery` in `src/app/globals.css` |
 | Countdown speed | `src/components/intro/use-intro.ts` |
 
 The drawings are in `public/sprites/`. Each file is one row of equal frames with a see-through background. Frames count from 0.

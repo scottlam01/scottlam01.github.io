@@ -334,6 +334,229 @@ html:not([data-intro='done']) .hero-letter {
   box-shadow: 0 0 28px 14px var(--shade-color);
 }
 
+/* ---------- Projects ----------
+   The section is taller than the screen, and its stage stays in place while the visitor scrolls
+   through it. src/spiral/ turns the staircase by how far the section has scrolled. */
+.projects-track {
+  height: calc(100svh + (var(--project-count) - 1) * 45svh);
+  /* The canvas can be wider than the page by the width of the scrollbar */
+  overflow-x: clip;
+}
+
+.projects-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100svh;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 32px 20px 20px;
+  /* Keeps the backdrop behind the cards, but in front of the page */
+  isolation: isolate;
+}
+
+/* The background fills the screen, and shows a part of the taller scenery */
+.projects-backdrop {
+  --progress: 0;
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  z-index: -1;
+  width: 100vw;
+  overflow: hidden;
+  transform: translateX(-50%);
+}
+
+/* Fades the background into the sections above and below */
+.projects-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--color-black),
+    transparent 16%,
+    transparent 84%,
+    var(--color-black)
+  );
+}
+
+/* The scenery is 2.2 screens tall. It starts at its bottom with the first project and ends at its
+   top with the last, and moves slower than the dust, so that it looks farther away.
+   These soft lights hold the place of a picture. */
+.projects-scenery {
+  position: absolute;
+  inset: auto 0 0;
+  height: 220%;
+  background:
+    radial-gradient(60% 24% at 72% 14%, rgb(229 181 68 / 0.16), transparent),
+    radial-gradient(50% 26% at 30% 50%, rgb(139 92 246 / 0.16), transparent),
+    radial-gradient(70% 22% at 65% 90%, rgb(59 36 112 / 0.45), transparent),
+    var(--color-black);
+  /* 54.5% of its height is the 1.2 screens that don't fit */
+  transform: translateY(calc(var(--progress) * 54.5%));
+  will-change: transform;
+}
+
+/* Specks of dust in front of the scenery, away from the text of the project. They fall past three
+   times as fast, which shows how far you climb. */
+.projects-dust {
+  position: absolute;
+  inset: 0 0 42%;
+  overflow: hidden;
+}
+
+/* The pattern repeats every 640px, so this only ever moves by one repeat */
+.projects-dust::before {
+  content: '';
+  position: absolute;
+  inset: -640px 0 0;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(201 179 255 / 0.7) 1px, transparent 2px),
+    radial-gradient(circle at 68% 9%, rgb(243 238 227 / 0.6) 1px, transparent 2px),
+    radial-gradient(circle at 41% 37%, rgb(201 179 255 / 0.5) 2px, transparent 3px),
+    radial-gradient(circle at 88% 46%, rgb(201 179 255 / 0.7) 1px, transparent 2px),
+    radial-gradient(circle at 24% 63%, rgb(243 238 227 / 0.5) 1px, transparent 2px),
+    radial-gradient(circle at 57% 72%, rgb(201 179 255 / 0.65) 1px, transparent 2px),
+    radial-gradient(circle at 79% 91%, rgb(201 179 255 / 0.45) 2px, transparent 3px),
+    radial-gradient(circle at 6% 88%, rgb(243 238 227 / 0.6) 1px, transparent 2px);
+  background-size: 440px 640px;
+  transform: translateY(mod(calc(var(--progress) * 360svh), 640px));
+  will-change: transform;
+}
+
+.projects-heading {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+/* The room for the staircase. The front card sits a little below the middle. */
+.projects-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-top: 72px;
+}
+
+/* As wide as the screen, whatever the space around the stage is */
+.projects-canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 100%;
+  transform: translateX(-50%);
+  cursor: grab;
+  /* A finger can still scroll the page up and down */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.projects-front {
+  position: relative;
+  width: min(66vw, 480px, 40svh);
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+}
+
+.projects-front img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+
+/* Unseen but still on the page, so that the pictures load and screen readers find them */
+.projects-front picture[data-front='false'],
+.projects-front[data-covered='true'] {
+  opacity: 0;
+}
+
+.projects-text {
+  position: relative;
+}
+
+.project-details {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out,
+    visibility 0s 160ms;
+}
+
+.project-details[data-front='true'] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 240ms ease-out 80ms,
+    transform 240ms ease-out 80ms;
+}
+
+/* The text on the left and the staircase on the right, from large screens up */
+@media (width >= 1024px) {
+  .projects-stage {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 40px;
+    padding: 64px 32px 0;
+  }
+
+  .projects-dust {
+    /* Starts to the right of the text column */
+    inset: 0 0 0 calc(max(0px, (100vw - 1440px) / 2) + 430px);
+  }
+
+  .projects-heading {
+    font-size: 44px;
+  }
+
+  .projects-view {
+    grid-area: 1 / 2 / -1 / 3;
+    margin-top: -64px;
+    padding-top: 96px;
+  }
+
+  /* Past the right side of the column to the edge of the screen */
+  .projects-canvas {
+    left: -40px;
+    width: calc(100% + 40px + max(32px, (100vw - 1440px) / 2 + 32px));
+    transform: none;
+  }
+
+  .projects-front {
+    width: min(54%, 520px, 66svh);
+  }
+
+  .projects-text {
+    align-self: center;
+    padding-bottom: 96px;
+  }
+}
+
+/* On low screens, such as a phone held sideways, the section scrolls by like any other */
+@media (height < 560px) {
+  .projects-track {
+    height: auto;
+  }
+
+  .projects-stage {
+    position: relative;
+    height: 600px;
+  }
+
+  .projects-front {
+    width: min(50%, 260px);
+  }
+}
+
 /* The light on "Click to Start". entrance.tsx moves it. */
 .entrance {
   overflow: clip;

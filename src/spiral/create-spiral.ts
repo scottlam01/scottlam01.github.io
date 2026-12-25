@@ -1,0 +1,303 @@
+import type { CardPainter, FrontCard } from './card-painter';
+import { createCardPainter } from './card-painter';
+import { listenForDrags } from './drag-input';
+import type { SpiralMotion } from './motion';
+import { createSpiralMotion } from './motion';
+import { getScrollPosition, scrollToProject } from './scroll-position';
+import { FRONT_WIDTH, projectCardSpot } from './shape';
+
+// Sharper than this costs a lot of drawing and is hard to see
+const MAX_PIXEL_RATIO = 2;
+
+// The soft edge at the top and bottom, as a part of the canvas height
+const FADE_PART = 0.14;
+
+// The soft edge on the left, in CSS pixels, where the canvas starts beside the text
+const LEFT_FADE = 160;
+
+// When this many frames in a row take longer than this many seconds, the computer can't keep up.
+// From then on the spiral is drawn at half the sharpness while it moves, and sharp when it rests.
+const SLOW_FRAME = 0.028;
+const SLOW_FRAME_COUNT = 4;
+const SLOW_SHARPNESS = 0.5;
+
+// This close to where it should be, in cards, the spiral is sharp again even before it rests
+const ALMOST_THERE = 0.01;
+
+// No frame counts as more than this many seconds, so that the cards never jump after a hiccup
+const LONGEST_FRAME = 0.05;
+
+/** The elements that the spiral needs, and who hears about changes. */
+export interface SpiralOptions {
+  canvas: HTMLCanvasElement;
+  /** The tall element that the visitor scrolls through while the spiral stays on the screen. */
+  track: HTMLElement;
+  /** The box where the front card stands. */
+  frontBox: HTMLElement;
+  /** The picture of each project, in order. */
+  images: HTMLImageElement[];
+  /** Runs with every drawing. The progress goes from 0 at the first project to 1 at the last. */
+  onProgress: (progress: number) => void;
+  /** Runs when another project comes to the front. */
+  onProjectChange: (index: number) => void;
+  /** Runs with true once the spiral is on the canvas, and with false if the browser drops it. */
+  onVisibleChange: (isVisible: boolean) => void;
+}
+
+/** The controls of the spiral. */
+export interface Spiral {
+  /** Brings a project to the front. */
+  goTo(project: number): void;
+  destroy(): void;
+}
+
+/** Draws the projects as a spiral that turns with the page scroll, a drag or a click. */
+export function createSpiral({
+  canvas,
+  track,
+  frontBox,
+  images,
+  onProgress,
+  onProjectChange,
+  onVisibleChange,
+}: SpiralOptions): Spiral {
+  // Ending this removes the listeners
+  const listening = new AbortController();
+  const { signal } = listening;
+
+  const lastProject = images.length - 1;
+  let chosenProject = 0;
+  const motion: SpiralMotion = createSpiralMotion(getGoal(), images.length);
+  let painter: CardPainter | null = null;
+  let front: FrontCard = { x: 0, y: 0, height: 1, fadeHeight: 1, fadeLeft: 0 };
+  let pixelRatio = 1;
+  let sharpness = 1;
+  let slowFrames = 0;
+  let isOnScreen = false;
+  let frameId = 0;
+  let lastTime: number | null = null;
+  let projectIndex = 0;
+  const loadedPictures = new Set<number>();
+
+  function getGoal(): number {
+    return getScrollPosition(track, images.length, chosenProject);
+  }
+
+  // Brings a project to the front. The page scroll goes along, so that both always agree.
+  function goTo(project: number) {
+    chosenProject = Math.max(0, Math.min(lastProject, project));
+    scrollToProject(track, images.length, chosenProject);
+    requestDraw();
+  }
+
+  // ---------- Clock ----------
+
+  // Nothing runs while the spiral rests or is off screen. Without WebGL it still turns unseen, so
+  // that the text and the plain pictures follow the scroll.
+  function requestDraw() {
+    if (frameId === 0 && isOnScreen) {
+      frameId = requestAnimationFrame(drawFrame);
+    }
+  }
+
+  function drawFrame(time: number) {
+    frameId = 0;
+    const seconds = lastTime === null ? 1 / 60 : (time - lastTime) / 1000;
+    const goal = getGoal();
+    motion.setGoal(goal);
+    const isMoving = motion.update(Math.min(seconds, LONGEST_FRAME));
+    updateSharpness(seconds, isMoving && Math.abs(motion.position - goal) > ALMOST_THERE);
+    painter?.paint(motion.position, front);
+    onProgress(Math.max(0, Math.min(1, motion.position / Math.max(1, lastProject))));
+    updateProject();
+
+    lastTime = isMoving ? time : null;
+    if (isMoving) {
+      requestDraw();
+    }
+  }
+
+  // Finds out if the computer is slow, and then trades sharpness for speed while things move
+  function updateSharpness(seconds: number, isMoving: boolean) {
+    if (slowFrames < SLOW_FRAME_COUNT) {
+      slowFrames = seconds > SLOW_FRAME ? slowFrames + 1 : 0;
+    }
+    const isSlow = slowFrames >= SLOW_FRAME_COUNT;
+    const newSharpness = isSlow && isMoving ? SLOW_SHARPNESS : 1;
+    if (newSharpness !== sharpness) {
+      sharpness = newSharpness;
+      updateSize();
+    }
+  }
+
+  function updateProject() {
+    const newIndex = getFrontProject();
+    if (newIndex !== projectIndex) {
+      projectIndex = newIndex;
+      onProjectChange(newIndex);
+    }
+  }
+
+  function getFrontProject(): number {
+    return Math.max(0, Math.min(lastProject, Math.round(motion.position)));
+  }
+
+  // ---------- Size ----------
+
+  function updateSize() {
+    const canvasBox = canvas.getBoundingClientRect();
+    const box = frontBox.getBoundingClientRect();
+    // A page that is not shown has no size
+    if (canvasBox.width === 0 || box.width === 0) {
+      return;
+    }
+    pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO) * sharpness;
+    canvas.width = Math.round(canvasBox.width * pixelRatio);
+    canvas.height = Math.round(canvasBox.height * pixelRatio);
+    front = {
+      x: (box.left + box.width / 2 - canvasBox.left) * pixelRatio,
+      y: (box.top + box.height / 2 - canvasBox.top) * pixelRatio,
+      height: (box.width / FRONT_WIDTH) * pixelRatio,
+      fadeHeight: canvas.height * FADE_PART,
+      fadeLeft: canvasBox.left > 1 ? LEFT_FADE * pixelRatio : 0,
+    };
+
+    // A new size wipes the canvas, so paint it again right away
+    painter?.paint(motion.position, front);
+  }
+
+  // ---------- Pictures ----------
+
+  function startPainter() {
+    loadedPictures.clear();
+    try {
+      painter = createCardPainter(canvas, images.length);
+    } catch (error) {
+      // The page keeps its plain pictures
+      console.error('Failed to start the staircase of projects.', error);
+    }
+    if (!painter) {
+      return;
+    }
+    images.forEach((image, index) => {
+      if (image.complete && image.naturalWidth > 0) {
+        addPicture(index);
+      }
+    });
+  }
+
+  function addPicture(index: number) {
+    if (!painter) {
+      return;
+    }
+    painter.setPicture(index, images[index]);
+    // A picture can load again, for example when the browser picks a larger file
+    loadedPictures.add(index);
+
+    // The page shows a plain picture until every card has its own
+    if (loadedPictures.size === images.length) {
+      updateSize();
+      requestDraw();
+      onVisibleChange(true);
+    }
+  }
+
+  // ---------- Clicks ----------
+
+  // A click on another card brings it to the front
+  function handleClick(x: number, y: number) {
+    if (!painter) {
+      return;
+    }
+    const cardHeight = front.height / pixelRatio;
+    const clickX = (x - front.x / pixelRatio) / cardHeight;
+    const clickY = (front.y / pixelRatio - y) / cardHeight;
+
+    // The front card covers the others, so the cards closest to the front go first
+    const getDistance = (project: number) => Math.abs(project - motion.position);
+    const clicked = images
+      .map((_, project) => project)
+      .sort((a, b) => getDistance(a) - getDistance(b))
+      .find((project) => isInCard(project - motion.position, clickX, clickY));
+    if (clicked !== undefined) {
+      goTo(clicked);
+    }
+  }
+
+  // ---------- Start ----------
+
+  images.forEach((image, index) => {
+    image.addEventListener(
+      'load',
+      () => {
+        addPicture(index);
+      },
+      { signal },
+    );
+  });
+  startPainter();
+
+  // The browser can take the canvas away, for example when the computer wakes up
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault();
+      painter = null;
+      onVisibleChange(false);
+    },
+    { signal },
+  );
+  canvas.addEventListener('webglcontextrestored', startPainter, { signal });
+
+  const stopDrags = listenForDrags({
+    canvas,
+    motion,
+    getStepWidth: () => frontBox.clientWidth,
+    onClick: handleClick,
+    onChange: requestDraw,
+    onRelease: goTo,
+  });
+  window.addEventListener('scroll', requestDraw, { signal, passive: true });
+
+  const resizeObserver = new ResizeObserver(updateSize);
+  resizeObserver.observe(canvas);
+  resizeObserver.observe(frontBox);
+  const screenObserver = new IntersectionObserver((entries) => {
+    // The last entry is the newest
+    isOnScreen = entries[entries.length - 1].isIntersecting;
+    requestDraw();
+  });
+  screenObserver.observe(canvas);
+
+  return {
+    goTo,
+
+    destroy() {
+      listening.abort();
+      stopDrags();
+      resizeObserver.disconnect();
+      screenObserver.disconnect();
+      cancelAnimationFrame(frameId);
+      painter?.destroy();
+      painter = null;
+    },
+  };
+}
+
+// Tells whether a click, counted in card heights from the middle of the front card, is on the card
+// at this place
+function isInCard(place: number, x: number, y: number): boolean {
+  const corners = [
+    projectCardSpot(place, 0, 0),
+    projectCardSpot(place, 1, 0),
+    projectCardSpot(place, 1, 1),
+    projectCardSpot(place, 0, 1),
+  ];
+
+  // Walking around the card, a spot inside stays on the same side of every edge
+  const sides = corners.map((from, index) => {
+    const to = corners[(index + 1) % corners.length];
+    return (to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x) > 0;
+  });
+  return sides.every((side) => side === sides[0]);
+}

@@ -4,6 +4,15 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- The projects stand on a long spiral staircase of curved cards. The camera is close, the cards at the back lean over and blur, and dust falls past as you climb. You climb it from the first to the last as you scroll, and you can drag it, throw it, click a card or use the arrows.
+- A "Skills" link in the menu at the top.
+
+### Changed
+
+- "What I work with" is a section of its own below the projects, with more room for each group. The invitation to get in touch follows it.
+
 ## [0.7.0] - 2026-12-24
 
 ### Changed

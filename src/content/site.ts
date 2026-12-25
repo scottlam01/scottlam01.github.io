@@ -76,11 +76,13 @@ export interface Project {
   codeUrl: string;
   /** Left out when the project has no live site. */
   liveUrl?: string;
+  /** True for a chart on white, which shows whole instead of cropped. */
+  isChart?: boolean;
 }
 
-/** The projects in the grid, by name. */
-export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = {
-  eagleView: {
+/** The projects, in the order they come to the front. */
+export const projects: Project[] = [
+  {
     title: 'EagleView',
     summary:
       'Compares job demand, salary and cost of living by location, so you can see where your ' +
@@ -91,7 +93,7 @@ export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = 
     codeUrl: 'https://github.com/scottlam01/EagleView',
     liveUrl: 'https://eagleview-career.vercel.app/',
   },
-  cores: {
+  {
     title: 'Cores',
     summary:
       'A real-time multiplayer card game that makes trading card games easier to pick up and play.',
@@ -101,7 +103,7 @@ export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = 
     codeUrl: 'https://github.com/scottlam01/Cores',
     liveUrl: 'https://cores-green.vercel.app/',
   },
-  nextBigGame: {
+  {
     title: 'Predicting the Next Big Game',
     summary:
       'A model built on Steam data to find which features go with higher revenue ' +
@@ -110,10 +112,11 @@ export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = 
     imageSources: '/projects/next-big-game.avif 855w',
     imageAlt: 'Chart from the Steam game revenue analysis',
     codeUrl: 'https://github.com/scottlam01/Predicting-the-Next-Big-Game',
+    isChart: true,
   },
-};
+];
 
-/** A group of languages or tools in the skills tile. */
+/** A group of languages or tools in the skills section. */
 export interface SkillGroup {
   group: string;
   items: string;
