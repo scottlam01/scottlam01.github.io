@@ -10,6 +10,9 @@ const TAP_DISTANCE = 6;
 // The area over the strap is wider than the strap, so that it is easy to grab
 const STRAP_AREA_WIDTH = 30;
 
+// Its height grows in steps of this many pixels, so that the browser rarely has to lay it out again
+const STRAP_AREA_STEP = 8;
+
 // Only these two areas take presses. Everywhere else a finger can still scroll the page.
 const AREA_STYLE =
   'position:absolute;left:0;top:0;pointer-events:auto;cursor:grab;touch-action:none;' +
@@ -172,7 +175,8 @@ export function createPointerInput({ root, swing, onTap }: PointerInputOptions):
     const reachY = y[CLIP_POINT] + CLIP_ABOVE_CARD * size.scale - startY;
     const width = STRAP_AREA_WIDTH * size.scale;
     strapArea.style.width = `${width}px`;
-    strapArea.style.height = `${Math.hypot(reachX, reachY).toFixed(1)}px`;
+    const height = Math.ceil(Math.hypot(reachX, reachY) / STRAP_AREA_STEP) * STRAP_AREA_STEP;
+    strapArea.style.height = `${height}px`;
     strapArea.style.transform =
       `translate(${(startX - width / 2).toFixed(1)}px, ${startY.toFixed(1)}px) ` +
       `rotate(${Math.atan2(-reachX, reachY)}rad)`;

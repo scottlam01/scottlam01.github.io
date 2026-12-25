@@ -211,8 +211,7 @@ function addBloom(context: CanvasRenderingContext2D, bloom: Bloom) {
   let source = context.canvas;
   for (const [index, detail] of BLOOM_DETAILS.entries()) {
     const step = bloom[index];
-    step.canvas.width = Math.ceil(width * detail);
-    step.canvas.height = Math.ceil(height * detail);
+    fitCanvas(step, Math.ceil(width * detail), Math.ceil(height * detail));
     step.drawImage(source, 0, 0, step.canvas.width, step.canvas.height);
     source = step.canvas;
   }
@@ -229,6 +228,17 @@ function addBloom(context: CanvasRenderingContext2D, bloom: Bloom) {
   context.globalAlpha = BLOOM_OPACITY;
   context.drawImage(bloom[0].canvas, 0, 0, width, height);
   context.restore();
+}
+
+// Empties a canvas. It only gets a new size when it needs one, because that is slow.
+function fitCanvas(context: CanvasRenderingContext2D, width: number, height: number) {
+  const { canvas } = context;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.globalAlpha = 1;
+  context.clearRect(0, 0, width, height);
 }
 
 // Takes away the light that a drawing covers

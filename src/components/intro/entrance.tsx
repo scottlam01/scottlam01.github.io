@@ -57,6 +57,7 @@ export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dimWordsRef = useRef<HTMLSpanElement>(null);
   const litWordsRef = useRef<HTMLSpanElement>(null);
+  const glowRef = useRef<HTMLSpanElement>(null);
   // Where the visitor points, in percent of the screen. Null lets the light roam.
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -64,7 +65,8 @@ export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
     const button = buttonRef.current;
     const dimWords = dimWordsRef.current;
     const litWords = litWordsRef.current;
-    if (!button || !dimWords || !litWords) {
+    const glow = glowRef.current;
+    if (!button || !dimWords || !litWords || !glow) {
       return;
     }
 
@@ -79,6 +81,7 @@ export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
     const phases = [0, 1, 2, 3].map(() => Math.random() * Math.PI * 2);
     const light = { x: 50, y: 50, radius: ROAMING_RADIUS };
     const buttonSize = { width: 1, height: 1 };
+    let wasNear = true;
 
     // Measure the letters once, and again when the screen or the font changes
     const measure = () => {
@@ -101,13 +104,23 @@ export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
       light.x += (target.x - light.x) * getCatchUp(MOVE_SPEED);
       light.y += (target.y - light.y) * getCatchUp(MOVE_SPEED);
       light.radius += (targetRadius - light.radius) * getCatchUp(GROW_SPEED);
-      button.style.setProperty('--light-x', `${light.x}%`);
-      button.style.setProperty('--light-y', `${light.y}%`);
-      button.style.setProperty('--light-radius', `${light.radius}px`);
-
-      // Lift the letters that are close to the light
       const lightX = (light.x / 100) * buttonSize.width;
       const lightY = (light.y / 100) * buttonSize.height;
+      glow.style.transform = `translate(${lightX}px, ${lightY}px)`;
+
+      // The lit words sit in a small box in the middle. Leave them alone while the light is
+      // nowhere near, because the browser has to paint them again after every change.
+      const boxHeight = litWords.clientHeight;
+      const lightYInBox = lightY - (buttonSize.height - boxHeight) / 2;
+      const isNear = lightYInBox > -light.radius && lightYInBox < boxHeight + light.radius;
+      if (isNear || wasNear) {
+        litWords.style.setProperty('--light-x', `${lightX}px`);
+        litWords.style.setProperty('--light-y', `${lightYInBox}px`);
+        litWords.style.setProperty('--light-radius', `${light.radius}px`);
+      }
+      wasNear = isNear;
+
+      // Lift the letters that are close to the light
       for (const letter of letters) {
         // Above and below count as further away, because the words are wide and flat
         const distance = Math.hypot(letter.x - lightX, (letter.y - lightY) * 1.4);
@@ -171,6 +184,7 @@ export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
       >
         {/* One plain copy for screen readers, because the visible words are split into letters */}
         <span className="sr-only">{START_LABEL}</span>
+        <span ref={glowRef} aria-hidden="true" className="entrance-glow" />
         <span ref={dimWordsRef} aria-hidden="true" className="entrance-words text-gold-950">
           {letterSpans}
         </span>

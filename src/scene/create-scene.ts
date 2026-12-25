@@ -47,7 +47,8 @@ import type { LightRays } from './layers/rays';
 import { createLightRays, drawLightRays } from './layers/rays';
 import type { Bloom } from './layers/snap-light';
 import { createBloom, drawSnapLight } from './layers/snap-light';
-import { createBeamProfile, drawFloorShadow, drawSpotlight } from './layers/spotlight';
+import type { BeamPainter } from './layers/spotlight';
+import { createBeamPainter, drawFloorShadow, drawSpotlight } from './layers/spotlight';
 import type { PixelGrid } from './pixel-grid';
 import { createPixelGrid } from './pixel-grid';
 import type { SceneSize } from './scene-size';
@@ -89,6 +90,10 @@ const FACE_HEIGHT = 47;
 // The hand starts at this scale and grows to its full size while it fades in
 const HAND_FADE_IN_SCALE = 0.9;
 const easeOut = gsap.parseEase('power3.out');
+
+// Once he only idles, the light and the dust move so slowly that about 30 draws a second look the
+// same as more. A bit less than a 30th of a second, because the screen's timing varies.
+const IDLE_DRAW_GAP = 26 / FRAME_DURATION_MS;
 
 /**
  * The canvases of the scene, from back to front. The headline sits between burst and light.
@@ -137,7 +142,7 @@ interface SceneArt {
   handLayer: HandLayer;
   dust: Dust;
   lightRays: LightRays;
-  beamProfile: HTMLCanvasElement;
+  beamPainter: BeamPainter;
   silhouette: Silhouette;
   bloom: Bloom;
 }
@@ -178,6 +183,10 @@ export function createScene({
   // The time in animation frames
   let frame = 0;
   let handDrawnAt: number | null = null;
+  // The last draw: when it was, his eyes in it, and if the burst canvas was all black
+  let drawnAt = 0;
+  let drawnEyes = 0;
+  let isBurstBlack = false;
   let isPaused = false;
   let isDestroyed = false;
   let handleLightsUp: (() => void) | null = null;
@@ -198,7 +207,7 @@ export function createScene({
       handLayer: createHandLayer(contexts.hand, surfaces),
       dust: createDust(surfaces),
       lightRays: createLightRays(),
-      beamProfile: createBeamProfile(),
+      beamPainter: createBeamPainter(),
       silhouette: createSilhouette(),
       bloom: createBloom(),
     };
@@ -240,8 +249,9 @@ export function createScene({
     };
     headline.measure();
 
-    // A resized canvas is empty, so the hand has to be drawn again
+    // A resized canvas is empty, so these have to be drawn again
     handDrawnAt = null;
+    isBurstBlack = false;
   }
 
   function placeCanvases(size: SceneSize) {
@@ -277,7 +287,9 @@ export function createScene({
 
   function tick(_time: number, deltaTimeMs: number) {
     frame += deltaTimeMs / FRAME_DURATION_MS;
-    drawScene();
+    if (needsDraw()) {
+      drawScene();
+    }
 
     // Tell the page once when the box lands in the middle and the lights come up
     if (handleLightsUp && layout && frame >= layout.timeline.lightsUp) {
@@ -286,6 +298,14 @@ export function createScene({
       mode = 'finished';
       onLightsUp();
     }
+  }
+
+  // Every moment of the intro needs a draw. After that, only now and then, or when his eyes move.
+  function needsDraw(): boolean {
+    if (!layout || frame < layout.timeline.standing) {
+      return true;
+    }
+    return frame - drawnAt >= IDLE_DRAW_GAP || getGazeEyes(layout.size) !== drawnEyes;
   }
 
   function updateClock() {
@@ -312,12 +332,12 @@ export function createScene({
 
     // Draw the snap or the spotlight scene, then what goes over both
     const time = Math.max(0, frame);
+    drawnAt = frame;
     if (time < FLIGHT_STARTS) {
       drawSnap(art, layout, time);
     } else {
       drawSpotlightScene(art, layout, time);
     }
-    contexts.burst.putImageData(layout.burstGrid.imageData, 0, 0);
     drawHand(art, time);
     drawFlyingDust(art, layout, time);
     headline.draw(layout.timeline, time);
@@ -350,12 +370,16 @@ export function createScene({
     drawLightRays(contexts.light, size, lightRays, sprites.hand, silhouette, time);
 
     // The black page opens up, and the light of the snap goes over everything
-    drawOpening(burstGrid, size, time);
-    drawSnapLight(contexts.dust, size, burst, sprites.hand, sprites.handFront, bloom, time);
+    if (time >= SNAP) {
+      drawOpening(burstGrid, size, time);
+      contexts.burst.putImageData(burstGrid.imageData, 0, 0);
+      isBurstBlack = false;
+      drawSnapLight(contexts.dust, size, burst, sprites.hand, sprites.handFront, bloom, time);
+    }
   }
 
   function drawSpotlightScene(sceneArt: SceneArt, sceneLayout: SceneLayout, time: number) {
-    const { sprites, silhouette, beamProfile } = sceneArt;
+    const { sprites, silhouette, beamPainter } = sceneArt;
     const { size, timeline, curtain, burstGrid, characterGrid } = sceneLayout;
     const flightTime = time - FLIGHT_STARTS;
     const isWalking = time >= WALK_STARTS;
@@ -365,12 +389,17 @@ export function createScene({
     // 1. The curtain tears away behind him, with his shadow on what is left of it
     if (isTearing) {
       drawCurtainTear(burstGrid, size, flightTime);
+      contexts.burst.putImageData(burstGrid.imageData, 0, 0);
+      isBurstBlack = false;
       drawCurtain(contexts.wall, size, curtain, time);
       if (isFlying) {
         drawFlyerShadow(contexts.wall, size, sprites.flyer, silhouette, flightTime);
       }
-    } else {
+    } else if (!isBurstBlack) {
+      // It stays black from here on, so draw it only once
       burstGrid.colors.fill(BLACK);
+      contexts.burst.putImageData(burstGrid.imageData, 0, 0);
+      isBurstBlack = true;
     }
 
     // 2. The spotlight follows him a moment later, in the air and on the ground
@@ -378,12 +407,13 @@ export function createScene({
       ? getTrailingLightX(size, timeline, time)
       : getFlyerX(size, flightTime - LIGHT_DELAY_IN_FLIGHT);
     clearCanvas(contexts.light, LIGHT_DETAIL);
-    drawSpotlight(contexts.light, size, beamProfile, flightTime, lightX);
+    drawSpotlight(contexts.light, size, beamPainter, flightTime, lightX);
 
     // 3. His shadow on the floor, then himself
     characterGrid.colors.fill(CLEAR);
     if (isWalking) {
-      drawCharacter(characterGrid, contexts.light, size, sprites, timeline, time, getGazeEyes(size));
+      drawnEyes = getGazeEyes(size);
+      drawCharacter(characterGrid, contexts.light, size, sprites, timeline, time, drawnEyes);
     } else if (isFlying) {
       const flyerFrame = {
         index: getFlyerFrameIndex(flightTime),

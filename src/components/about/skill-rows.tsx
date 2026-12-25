@@ -19,6 +19,9 @@ const SKILL_NAMES = skills.slice(0, -1).flatMap(({ items }) => items.split(', ')
 const SMALL_PIXEL = 2;
 const LARGE_PIXEL = 3;
 const LARGE_SCREEN = '(min-width: 1024px)';
+
+// Only a mouse can hold the light over the rows, so phones don't need it
+const HAS_MOUSE = '(any-hover: hover)';
 const LESS_MOTION = '(prefers-reduced-motion: reduce)';
 
 const TWINKLE_SECONDS = 0.5;
@@ -62,7 +65,8 @@ export function SkillRows(): ReactNode {
       // Draw the skills once. Every row shows the same drawing from a different start.
       const strip = drawSkillStrip(SKILL_NAMES, icons, pixelSize);
       const drift = createSkillDrift(box, strip);
-      const light = createSkillLight({ box, strip, drift, pixelSize });
+      const hasMouse = window.matchMedia(HAS_MOUSE).matches;
+      const light = hasMouse ? createSkillLight({ box, strip, drift, pixelSize }) : null;
 
       // A star twinkles now and then, each time on another row
       const star = drawTwinkle(pixelSize);
@@ -87,13 +91,16 @@ export function SkillRows(): ReactNode {
         const isPaused = isStill || !entry.isIntersecting;
         drift.setPaused(isPaused);
         twinkling.paused(isPaused);
+        if (!entry.isIntersecting) {
+          light?.fadeOut();
+        }
       };
       const observer = new IntersectionObserver(setPaused, { rootMargin: '-1px' });
       observer.observe(box);
 
       return () => {
         observer.disconnect();
-        light.destroy();
+        light?.destroy();
         drift.destroy();
         star.remove();
       };

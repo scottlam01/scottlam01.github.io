@@ -4,14 +4,14 @@ import type { PixelGrid } from './pixel-grid';
 import { setPixel } from './pixel-grid';
 
 const SPRITE_URLS = {
-  hand: '/sprites/hand/snap.png',
-  handFront: '/sprites/hand/snap-front.png',
-  flyer: '/sprites/character/fly.png',
-  boxWalk: '/sprites/character/box-walk.png',
-  boxFly: '/sprites/character/box-fly.png',
-  jump: '/sprites/character/jump.png',
-  mouth: '/sprites/character/mouth.png',
-  idle: '/sprites/character/idle.png',
+  hand: '/sprites/hand/snap.webp',
+  handFront: '/sprites/hand/snap-front.webp',
+  flyer: '/sprites/character/fly.webp',
+  boxWalk: '/sprites/character/box-walk.webp',
+  boxFly: '/sprites/character/box-fly.webp',
+  jump: '/sprites/character/jump.webp',
+  mouth: '/sprites/character/mouth.webp',
+  idle: '/sprites/character/idle.webp',
 };
 
 /** A sprite sheet, both as a picture and as readable pixels. */

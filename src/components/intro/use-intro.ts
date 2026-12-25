@@ -9,7 +9,7 @@ import {
 import type { RefObject } from 'react';
 import gsap from 'gsap';
 import type { Scene } from '../../scene/create-scene';
-import { isIntroDone, markIntroSeen, setIntroState } from './intro-visit';
+import { hasClickedEntrance, isIntroDone, markIntroSeen, setIntroState } from './intro-visit';
 
 // "Click to Start" lights up fully for a moment before the countdown, in seconds
 const LIT_DURATION = 0.26;
@@ -171,6 +171,13 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions): Int
     setStartedStep('countdown');
     playCountdown(0);
   }, [scene, playCountdown]);
+
+  // A click that came before the scene was there counts too
+  useEffect(() => {
+    if (scene && hasClickedEntrance() && !isIntroDone()) {
+      start();
+    }
+  }, [scene, start]);
 
   // Load early, so that the countdown can start right after the click
   useEffect(() => {

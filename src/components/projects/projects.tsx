@@ -4,13 +4,12 @@ import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { projects } from '../../content/site';
 import { ContactTile } from './contact-tile';
 import { ProjectTile } from './project-tile';
 import { SkillsTile } from './skills-tile';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP);
 
 // How far below its place each tile starts, in pixels
 const TILE_START_OFFSET = 40;
@@ -18,8 +17,8 @@ const TILE_START_OFFSET = 40;
 // How long a tile takes to settle, in seconds
 const TILE_MOVE_SECONDS = 0.7;
 
-// A tile starts moving when its top is 95% of the way down the screen
-const TILE_SCROLL_START = 'top 95%';
+// A tile starts moving as soon as it comes this far into the bottom of the screen
+const TILE_MARGIN = '0px 0px -1% 0px';
 
 /** The projects section: a grid of projects, skills and contact links. */
 export function Projects(): ReactNode {
@@ -31,15 +30,24 @@ export function Projects(): ReactNode {
     () => {
       const tiles = gsap.utils.toArray<HTMLElement>('[data-tile]', gridRef.current);
 
-      // Give each tile its own trigger, so it moves when it comes into view
+      gsap.set(tiles, { y: TILE_START_OFFSET });
+
+      // Move each tile once, when it comes into view
+      const settleTiles = (entries: IntersectionObserverEntry[]) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) {
+            observer.unobserve(target);
+            gsap.to(target, { y: 0, duration: TILE_MOVE_SECONDS, ease: 'power3.out' });
+          }
+        }
+      };
+      const observer = new IntersectionObserver(settleTiles, { rootMargin: TILE_MARGIN });
       for (const tile of tiles) {
-        gsap.from(tile, {
-          y: TILE_START_OFFSET,
-          duration: TILE_MOVE_SECONDS,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: tile, start: TILE_SCROLL_START },
-        });
+        observer.observe(tile);
       }
+      return () => {
+        observer.disconnect();
+      };
     },
     { scope: gridRef },
   );

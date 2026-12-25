@@ -43,6 +43,8 @@ export interface StrapView {
 export function createStrapView(art: LanyardArt): StrapView {
   const { canvas, context } = createSurface(1, 1);
   canvas.style.cssText = LAYER_STYLE;
+  let fade: CanvasGradient | null = null;
+  let fadeHeight = 0;
 
   function drawHalf(
     strap: HTMLCanvasElement,
@@ -94,12 +96,29 @@ export function createStrapView(art: LanyardArt): StrapView {
     }
   }
 
+  // Fading it here is cheaper than a CSS mask, which the browser would apply again in every frame
+  function fadeOutTop() {
+    if (!fade) {
+      return;
+    }
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.globalCompositeOperation = 'destination-out';
+    context.fillStyle = fade;
+    context.fillRect(0, 0, canvas.width, fadeHeight);
+    context.globalCompositeOperation = 'source-over';
+  }
+
   return {
     canvas,
 
     resize(size) {
       resizeCanvas(canvas, size.width, size.height, size.pixelRatio);
-      canvas.style.maskImage = `linear-gradient(transparent, #000 ${FADE_LENGTH * size.scale}px)`;
+
+      // Fades from solid at the top to nothing, because it takes the strap away
+      fadeHeight = FADE_LENGTH * size.scale * size.pixelRatio;
+      fade = context.createLinearGradient(0, 0, 0, fadeHeight);
+      fade.addColorStop(0, '#000');
+      fade.addColorStop(1, '#0000');
     },
 
     draw(swing, pose) {
@@ -113,6 +132,7 @@ export function createStrapView(art: LanyardArt): StrapView {
       const twist = pose.yaw * YAW_TWIST + FLIP_TWIST * Math.sin(pose.turn * Math.PI);
       drawHalf(art.farStrap, line, FAR_HALF, twist, swing.size);
       drawHalf(art.nearStrap, line, NEAR_HALF, twist, swing.size);
+      fadeOutTop();
     },
   };
 }

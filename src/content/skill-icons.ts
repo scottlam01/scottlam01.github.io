@@ -1,5 +1,5 @@
 /** The pixel drawings of the skills: one row of square icons. */
-export const SKILL_ICONS_URL = '/sprites/skill-icons.png';
+export const SKILL_ICONS_URL = '/sprites/skill-icons.webp';
 
 /** How many pixels wide and tall every icon is. */
 export const ICON_SIZE = 16;

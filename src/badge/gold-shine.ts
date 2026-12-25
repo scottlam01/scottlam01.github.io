@@ -6,7 +6,6 @@ import { CARD_HEIGHT, CARD_WIDTH, GLINT_MARGIN } from './constants';
 import { getFollowShare, limit } from './math';
 import type { BadgePose } from './motion';
 import { LEAN_ANGLE, LEAN_PITCH_ANGLE } from './motion';
-import type { Surface } from './pixel-art';
 import { createSurface } from './pixel-art';
 import { BAND_REACH, drawGlint, getBandLight } from './pixelfx/light';
 
@@ -54,12 +53,21 @@ const CORNER_SPACE = 5;
 const LONGEST_GLINT_ARM = 3;
 const GLINT_COLORS = { middle: CREAM, arm: PALE_GOLD, tip: GOLD };
 
+interface EdgeGlint {
+  x: number;
+  y: number;
+  /** How long each arm of the star is. */
+  arm: number;
+}
+
 /** The gold light on the card, and the glints on its edge. */
 export interface GoldShine {
   /** The light on the card. */
   light: HTMLCanvasElement;
   /** The glints along the edge of the card, with GLINT_MARGIN of extra room on each side. */
   glints: HTMLCanvasElement;
+  /** Goes up every time the glints look different. */
+  getGlintVersion(): number;
   /** Moves the light along with the badge and draws it. */
   update(seconds: number, pose: BadgePose): void;
 }
@@ -71,10 +79,37 @@ export function createGoldShine(): GoldShine {
   const glints = createSurface(CARD_WIDTH + GLINT_MARGIN * 2, CARD_HEIGHT + GLINT_MARGIN * 2);
   const lightColors = createLightColors();
   let shift = 0;
+  let glintKey = '';
+  let glintVersion = 0;
+
+  // Draws a glint wherever a band crosses the top or the bottom edge
+  function drawGlints(pose: BadgePose) {
+    const isWide = Math.abs(Math.cos(pose.turn * Math.PI)) >= NARROWEST_CARD;
+    const spots = isWide ? BANDS.flatMap(({ restingPlace }) => getEdgeGlints(restingPlace)) : [];
+
+    // They stay the same for many frames, so only draw them when they change
+    const key = spots.map(({ x, y, arm }) => `${x},${y},${arm}`).join(' ');
+    if (key === glintKey) {
+      return;
+    }
+    glintKey = key;
+    glintVersion++;
+    glints.context.clearRect(0, 0, glints.canvas.width, glints.canvas.height);
+    for (const { x, y, arm } of spots) {
+      drawGlint(glints.context, GLINT_MARGIN + x, GLINT_MARGIN + y, arm, GLINT_COLORS);
+    }
+  }
+
+  function getEdgeGlints(restingPlace: number): EdgeGlint[] {
+    const topX = restingPlace + shift;
+    const bottomX = topX - CARD_HEIGHT * BAND_SLANT;
+    return [...getEdgeGlint(topX, 0), ...getEdgeGlint(bottomX, CARD_HEIGHT - 1)];
+  }
 
   return {
     light: light.canvas,
     glints: glints.canvas,
+    getGlintVersion: () => glintVersion,
 
     update(seconds, pose) {
       // Carry the bands along with a little delay
@@ -87,15 +122,7 @@ export function createGoldShine(): GoldShine {
       }
       light.context.putImageData(lightGrid.imageData, 0, 0);
 
-      // Draw a glint wherever a band crosses the top or the bottom edge
-      glints.context.clearRect(0, 0, glints.canvas.width, glints.canvas.height);
-      if (Math.abs(Math.cos(pose.turn * Math.PI)) >= NARROWEST_CARD) {
-        for (const band of BANDS) {
-          const topX = band.restingPlace + shift;
-          drawEdgeGlint(glints, topX, 0);
-          drawEdgeGlint(glints, topX - CARD_HEIGHT * BAND_SLANT, CARD_HEIGHT - 1);
-        }
-      }
+      drawGlints(pose);
     },
   };
 }
@@ -165,13 +192,14 @@ function drawBand(
   }
 }
 
-function drawEdgeGlint({ context }: Surface, x: number, y: number) {
+// The glint at this place on the edge, or nothing close to a corner
+function getEdgeGlint(x: number, y: number): EdgeGlint[] {
   if (x < CORNER_SPACE || x > CARD_WIDTH - 1 - CORNER_SPACE) {
-    return;
+    return [];
   }
 
   // Glints grow towards the middle of the edge
   const fromCorner = Math.min(x, CARD_WIDTH - x);
-  const armLength = Math.round(Math.min(LONGEST_GLINT_ARM, (fromCorner - 2) / 8));
-  drawGlint(context, GLINT_MARGIN + Math.floor(x), GLINT_MARGIN + y, armLength, GLINT_COLORS);
+  const arm = Math.round(Math.min(LONGEST_GLINT_ARM, (fromCorner - 2) / 8));
+  return [{ x: Math.floor(x), y, arm }];
 }

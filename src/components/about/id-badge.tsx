@@ -65,14 +65,15 @@ export function IdBadge({ className }: IdBadgeProps): ReactNode {
     };
   }, []);
 
-  // Notice when the badge scrolls out of view
+  // Notice when the badge scrolls out of view, also when only its edge still touches the screen
   useEffect(() => {
     if (!containerRef.current) {
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => {
+    const updateOnScreen = ([entry]: IntersectionObserverEntry[]) => {
       setIsOnScreen(entry.isIntersecting);
-    });
+    };
+    const observer = new IntersectionObserver(updateOnScreen, { rootMargin: '-1px' });
     observer.observe(containerRef.current);
     return () => {
       observer.disconnect();

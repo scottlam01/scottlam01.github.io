@@ -21,11 +21,18 @@ export interface SkillLightOptions {
   pixelSize: number;
 }
 
+/** The light at the mouse. */
+export interface SkillLight {
+  /** Turns the light off. The next move of the mouse over the rows turns it on again. */
+  fadeOut: () => void;
+  destroy: () => void;
+}
+
 /**
  * Lights up the skills around the mouse, and slows the row under it. The light draws only the small
  * round part it shines on, and only while it is on.
  */
-export function createSkillLight(options: SkillLightOptions): { destroy: () => void } {
+export function createSkillLight(options: SkillLightOptions): SkillLight {
   const { box, strip, drift, pixelSize } = options;
   const mask = drawDottedLight(pixelSize);
   const size = mask.width;
@@ -115,6 +122,7 @@ export function createSkillLight(options: SkillLightOptions): { destroy: () => v
   page.addEventListener('pointerleave', fadeOut);
 
   return {
+    fadeOut,
     destroy: () => {
       page.removeEventListener('pointermove', followMouse);
       page.removeEventListener('pointerleave', fadeOut);

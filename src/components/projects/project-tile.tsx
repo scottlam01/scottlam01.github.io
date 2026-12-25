@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import Image from 'next/image';
 import type { Project } from '../../content/site';
 import { ExternalLink } from '../ui/external-link';
 import { Tile } from './tile';
+
+// About how wide a screenshot is on the page, so that the browser can pick a file
+const IMAGE_SIZES = '(min-width: 768px) 912px, calc(100vw - 40px)';
 
 export interface ProjectTileProps {
   project: Project;
@@ -16,12 +18,16 @@ export function ProjectTile({ project, className, imageClassName }: ProjectTileP
     <Tile className={className}>
       {/* The screenshot fills this box, and imageClassName sets the box's shape */}
       <div className={`relative overflow-hidden bg-black ${imageClassName}`}>
-        <Image
-          src={project.image}
-          alt={project.imageAlt}
-          fill
-          className="object-cover object-top"
-        />
+        <picture>
+          <source type="image/avif" srcSet={project.imageSources} sizes={IMAGE_SIZES} />
+          <img
+            src={project.image}
+            alt={project.imageAlt}
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover object-top"
+          />
+        </picture>
       </div>
       <div className="px-6 pt-6 pb-4.5">
         <h3 className="text-xl font-medium">{project.title}</h3>

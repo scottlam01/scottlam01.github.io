@@ -128,6 +128,11 @@ export function createCardView(options: CardViewOptions): CardView {
   const cardEdgeArt = createDarkCopy(front.canvas, CARD_EDGE_DARKNESS);
   const clipEdgeArt = createDarkCopy(lanyardArt.clipCore, CLIP_EDGE_DARKNESS);
 
+  // What is on the canvases now, so that nothing is drawn again while it looks the same
+  let drawnLamp = '';
+  let drawnGlints = -1;
+  const drawnClipShine = { front: NaN, back: NaN };
+
   function drawFace(size: BadgeSize, pose: BadgePose) {
     const { context } = face;
     const art = pose.side === 'front' ? front.canvas : backArt;
@@ -171,6 +176,13 @@ export function createCardView(options: CardViewOptions): CardView {
       LAMP_TOP - Math.tan(pose.pitch) * LAMP_SLIDE + Math.sin(pose.angle) * LAMP_SWING_SLIDE,
     );
 
+    // The light moves in whole pixels, so it often stays where it is
+    const key = `${pose.side} ${x} ${y}`;
+    if (key === drawnLamp) {
+      return;
+    }
+    drawnLamp = key;
+
     // Replace the old light with a round glow
     const glow = context.createRadialGradient(x, y, 0, x, y, LAMP_RADIUS);
     addStops(glow, LAMP_STOPS);
@@ -184,12 +196,16 @@ export function createCardView(options: CardViewOptions): CardView {
   }
 
   function drawClip(pose: BadgePose) {
-    const { canvas, context } = clipFaces[pose.side];
-    fillWithArt({ canvas, context }, lanyardArt.clipFace);
-
-    // One bright band across the steel, which moves with the turn
+    // One bright band across the steel moves with the turn, in whole pixels
     const slide = (pose.yaw + pose.angle) * 60 + pose.pitch * 40;
     const shineTop = Math.round(CLIP_HEIGHT * 0.3 + slide);
+    if (drawnClipShine[pose.side] === shineTop) {
+      return;
+    }
+    drawnClipShine[pose.side] = shineTop;
+
+    const { canvas, context } = clipFaces[pose.side];
+    fillWithArt({ canvas, context }, lanyardArt.clipFace);
     context.save();
     context.globalCompositeOperation = 'source-atop';
     context.scale(canvas.width / CLIP_WIDTH, canvas.height / CLIP_HEIGHT);
@@ -218,6 +234,11 @@ export function createCardView(options: CardViewOptions): CardView {
 
       const { width, height } = shine.glints;
       resizeCanvas(glints.canvas, width * scale, height * scale, pixelRatio);
+
+      // A new size wipes the canvases, so everything has to be drawn again
+      drawnGlints = -1;
+      drawnClipShine.front = NaN;
+      drawnClipShine.back = NaN;
     },
 
     draw(size, pose) {
@@ -237,7 +258,10 @@ export function createCardView(options: CardViewOptions): CardView {
       const top = (CLIP_ABOVE_CARD - GLINT_MARGIN) * scale;
       glints.canvas.style.transform =
         `${place} rotateY(${pose.yaw}rad) translate(${left}px, ${top}px)`;
-      fillWithArt(glints, shine.glints);
+      if (drawnGlints !== shine.getGlintVersion()) {
+        drawnGlints = shine.getGlintVersion();
+        fillWithArt(glints, shine.glints);
+      }
     },
   };
 }

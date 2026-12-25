@@ -34,7 +34,7 @@ export function findStep(steps: Step[], time: number): Step {
   return steps[steps.length - 1];
 }
 
-// ---------- The box, in box-walk.png ----------
+// ---------- The box, in box-walk.webp ----------
 
 /** He walks past the middle and stops. Then he notices it, with a "!" above the box. */
 export const BOX_PAUSE_STEPS: Step[] = [{ drawing: 8, length: 5 }];
@@ -101,7 +101,7 @@ export const BOX_SHAKE_STEPS: Step[] = [
   { drawing: 43, length: 1.6 },
 ];
 
-// ---------- The starfish jump, in jump.png ----------
+// ---------- The starfish jump, in jump.webp ----------
 
 /** He shoots up out of the box. The first two drawings are blurred. */
 export const RISE_STEPS: Step[] = [
@@ -126,7 +126,7 @@ export const LANDING_STEPS: Step[] = [
   { drawing: 10, length: 1 },
 ];
 
-// ---------- The glance, in idle.png ----------
+// ---------- The glance, in idle.webp ----------
 
 /** The rows of eyes in the idle sheet. Each one has a full round of idle drawings. */
 export const EYES = {

@@ -1,5 +1,3 @@
-const PROFILE_IMAGES = 'https://raw.githubusercontent.com/scottlam01/scottlam01/HEAD';
-
 /** The words and links that describe the owner of the site. */
 export interface Profile {
   name: string;
@@ -70,7 +68,10 @@ export const quickFacts: QuickFact[] = [
 export interface Project {
   title: string;
   summary: string;
+  /** The screenshot for browsers that can't show the smaller AVIF files. */
   image: string;
+  /** The AVIF files of the screenshot, each with its width. */
+  imageSources: string;
   imageAlt: string;
   codeUrl: string;
   /** Left out when the project has no live site. */
@@ -84,7 +85,8 @@ export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = 
     summary:
       'Compares job demand, salary and cost of living by location, so you can see where your ' +
       'skills may have the most opportunity.',
-    image: `${PROFILE_IMAGES}/eagleview.PNG`,
+    image: '/projects/eagleview.webp',
+    imageSources: '/projects/eagleview-1200.avif 1200w, /projects/eagleview.avif 1920w',
     imageAlt: 'EagleView dashboard with a ranked list of metros and a salary and demand chart',
     codeUrl: 'https://github.com/scottlam01/EagleView',
     liveUrl: 'https://eagleview-career.vercel.app/',
@@ -93,7 +95,8 @@ export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = 
     title: 'Cores',
     summary:
       'A real-time multiplayer card game that makes trading card games easier to pick up and play.',
-    image: `${PROFILE_IMAGES}/cores.png`,
+    image: '/projects/cores.webp',
+    imageSources: '/projects/cores-1200.avif 1200w, /projects/cores.avif 1920w',
     imageAlt: 'A Cores match showing how to pick and play a card',
     codeUrl: 'https://github.com/scottlam01/Cores',
     liveUrl: 'https://cores-green.vercel.app/',
@@ -103,7 +106,8 @@ export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = 
     summary:
       'A model built on Steam data to find which features go with higher revenue ' +
       'and better ratings.',
-    image: `${PROFILE_IMAGES}/predicting_the_next_big_game.png`,
+    image: '/projects/next-big-game.webp',
+    imageSources: '/projects/next-big-game.avif 855w',
     imageAlt: 'Chart from the Steam game revenue analysis',
     codeUrl: 'https://github.com/scottlam01/Predicting-the-Next-Big-Game',
   },

@@ -11,12 +11,17 @@ import type { BadgeSide } from './motion';
 import { createMotion } from './motion';
 import { createPointerInput } from './pointer-input';
 import { createStrapView } from './strap-view';
-import { createSwing, resizeSwing } from './swing';
+import { CARD_POINT, createSwing, resizeSwing } from './swing';
 
-const CHARACTER_URL = '/sprites/character/idle.png';
+const CHARACTER_URL = '/sprites/character/idle.webp';
 
 // The eye is this many card widths away. Closer makes the 3D stronger.
 const EYE_DISTANCE = 4;
+
+// While the badge only sways, a very fast screen doesn't need every frame. Frames shorter than
+// this many seconds wait for the next one. Below this speed, in CSS pixels a second, it only sways.
+const SHORTEST_RESTING_FRAME = 0.01;
+const RESTING_SPEED = 60;
 
 // The strap starts above the container and is cut off there. The other sides stay open, so the
 // card can swing out.
@@ -62,6 +67,9 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
   const gaze = createGaze(root);
   const input = createPointerInput({ root, swing, onTap: flip });
 
+  // The time since the last draw, in seconds
+  let waited = 0;
+
   let isPaused = false;
   let isDestroyed = false;
 
@@ -98,7 +106,19 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
     if (getPixelRatio() !== swing.size.pixelRatio) {
       updateSize();
     }
-    drawBadge(deltaMilliseconds / 1000);
+
+    waited += deltaMilliseconds / 1000;
+    if (!isResting() || waited >= SHORTEST_RESTING_FRAME) {
+      drawBadge(waited);
+      waited = 0;
+    }
+  }
+
+  // Tells whether the badge hangs there without a hand, a throw or a flip that moves it
+  function isResting(): boolean {
+    const isHeld = swing.cardGrip !== null || swing.strapGrip !== null;
+    const speed = Math.hypot(swing.speedX[CARD_POINT], swing.speedY[CARD_POINT]);
+    return !isHeld && speed < RESTING_SPEED && Number.isInteger(motion.pose.turn);
   }
 
   function updateClock() {

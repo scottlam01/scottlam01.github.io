@@ -1,9 +1,11 @@
 const SEEN_KEY = 'intro-seen';
 const SEEN_VALUE = 'yes';
+const EARLY_CLICK_ATTRIBUTE = 'data-entrance-clicked';
 
 /**
  * Runs in the page's head before the first paint, so that visitors who have seen the intro in
- * this session get the finished page without a flash.
+ * this session get the finished page without a flash. It also remembers a click on the entrance,
+ * because on a slow phone that can come before the rest of the code has loaded.
  */
 export const INTRO_VISIT_SCRIPT: string = `(function () {
   var isSeen = false;
@@ -15,7 +17,17 @@ export const INTRO_VISIT_SCRIPT: string = `(function () {
   if (isSeen) {
     document.documentElement.setAttribute('data-intro', 'done');
   }
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('[data-entrance]')) {
+      document.documentElement.setAttribute('${EARLY_CLICK_ATTRIBUTE}', '');
+    }
+  });
 })();`;
+
+/** Tells whether the visitor clicked the entrance, also when the page couldn't react yet. */
+export function hasClickedEntrance(): boolean {
+  return document.documentElement.hasAttribute(EARLY_CLICK_ATTRIBUTE);
+}
 
 /** Remembers that this visitor has seen the intro, until they close the tab. */
 export function markIntroSeen(): void {

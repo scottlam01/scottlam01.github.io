@@ -42,14 +42,15 @@ export function Hero(): ReactNode {
   const [isPaused, setIsPaused] = useState(false);
   const [isOnScreen, setIsOnScreen] = useState(true);
 
-  // Notice when the hero scrolls out of view
+  // Notice when the hero scrolls out of view, also when only its edge still touches the screen
   useEffect(() => {
     if (!sectionRef.current) {
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => {
+    const updateOnScreen = ([entry]: IntersectionObserverEntry[]) => {
       setIsOnScreen(entry.isIntersecting);
-    });
+    };
+    const observer = new IntersectionObserver(updateOnScreen, { rootMargin: '-1px' });
     observer.observe(sectionRef.current);
     return () => {
       observer.disconnect();

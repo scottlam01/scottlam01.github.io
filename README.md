@@ -78,14 +78,14 @@ The drawings are in `public/sprites/`. Each file is one row of equal frames with
 
 | File | Frames | Frame size | What they show |
 | --- | --- | --- | --- |
-| `hand/snap.png` | 11 | 104 x 104 | The hand snapping its fingers: ready 0-3, swing 4, snap 5, settle 6-10 |
-| `hand/snap-front.png` | 11 | 104 x 104 | The parts of the hand in front of the sparks, as a flat shape. Only frames 5-10 have one |
-| `character/fly.png` | 3 | 128 x 128 | Flying, facing left |
-| `character/box-walk.png` | 44 | 96 x 72 | Under the box: walk 0-7, stop and hop 8-16, turn 17-19, run back 20-27, slam 28-37, shake 38-43 |
-| `character/box-fly.png` | 7 | 128 x 128 | The box flying away |
-| `character/jump.png` | 15 | 128 x 104 | Burst 0-1, starfish 2-5, fall 6-7, land 8-10, dust 11-14 |
-| `character/mouth.png` | 4 | 128 x 104 | The mouth during the jump: shut, small, half open, wide open |
-| `character/idle.png` | 45 | 44 x 72 | 9 idle frames for each kind of eyes: normal, open, right, left, shut |
+| `hand/snap.webp` | 11 | 104 x 104 | The hand snapping its fingers: ready 0-3, swing 4, snap 5, settle 6-10 |
+| `hand/snap-front.webp` | 11 | 104 x 104 | The parts of the hand in front of the sparks, as a flat shape. Only frames 5-10 have one |
+| `character/fly.webp` | 3 | 128 x 128 | Flying, facing left |
+| `character/box-walk.webp` | 44 | 96 x 72 | Under the box: walk 0-7, stop and hop 8-16, turn 17-19, run back 20-27, slam 28-37, shake 38-43 |
+| `character/box-fly.webp` | 7 | 128 x 128 | The box flying away |
+| `character/jump.webp` | 15 | 128 x 104 | Burst 0-1, starfish 2-5, fall 6-7, land 8-10, dust 11-14 |
+| `character/mouth.webp` | 4 | 128 x 104 | The mouth during the jump: shut, small, half open, wide open |
+| `character/idle.webp` | 45 | 44 x 72 | 9 idle frames for each kind of eyes: normal, open, right, left, shut |
 
 To change a drawing, replace the file and keep the same layout. If the frame size or count changes, update `src/scene/constants.ts` and the layer that draws it.
 

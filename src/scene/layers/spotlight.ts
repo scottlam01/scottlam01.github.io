@@ -20,6 +20,9 @@ const BEAM_BELOW_FLOOR = 16;
 const BEAM_FADE_ABOVE_FLOOR = 14;
 const BEAM_PROFILE_WIDTH = 256;
 
+// The beam is still a little wider below the floor than at it
+const BEAM_COPY_SPREAD = 1.3;
+
 const POOL_RADIUS_X = 84;
 const POOL_RADIUS_Y = 24;
 const POOL_STOPS: GradientStops = [
@@ -62,8 +65,62 @@ export interface Beam {
   height: number;
 }
 
-/** Paints one row of the beam: bright in the middle, fading out at both sides. */
-export function createBeamProfile(): HTMLCanvasElement {
+/** Draws the beam. `strength` is how bright it is, from 0 to 1. */
+export type BeamPainter = (
+  context: CanvasRenderingContext2D,
+  size: SceneSize,
+  beam: Beam,
+  strength: number,
+) => void;
+
+/**
+ * Prepares the drawing of the beam. It takes hundreds of strips, so once the beam points straight
+ * down and stays there, one finished copy is used again and again.
+ */
+export function createBeamPainter(): BeamPainter {
+  const profile = createBeamProfile();
+  const copy = getContext(document.createElement('canvas'));
+  let copyKey = '';
+
+  return (context, size, beam, strength) => {
+    if (beam.floorX !== size.middleX) {
+      drawBeam(context, size, profile, beam, strength);
+      return;
+    }
+
+    // Draw a new copy after the stage has changed its size
+    const { canvas } = copy;
+    const key = `${size.width} ${size.middleX} ${size.floorY}`;
+    if (key !== copyKey) {
+      copyKey = key;
+      canvas.width = size.width * LIGHT_DETAIL;
+      canvas.height = (size.floorY + BEAM_BELOW_FLOOR) * LIGHT_DETAIL;
+      copy.scale(LIGHT_DETAIL, LIGHT_DETAIL);
+      drawBeam(copy, size, profile, beam, 1);
+    }
+
+    // Only the part around the beam has anything in it
+    const halfWidth = Math.ceil(BEAM_TOP_WIDTH + BEAM_SPREAD * BEAM_COPY_SPREAD);
+    const left = Math.max(0, Math.floor(size.middleX) - halfWidth);
+    const width = Math.min(size.width - left, 2 * halfWidth);
+    const height = canvas.height / LIGHT_DETAIL;
+    context.globalAlpha = strength;
+    context.drawImage(
+      canvas,
+      left * LIGHT_DETAIL,
+      0,
+      width * LIGHT_DETAIL,
+      canvas.height,
+      left,
+      0,
+      width,
+      height,
+    );
+  };
+}
+
+// Paints one row of the beam: bright in the middle, fading out at both sides
+function createBeamProfile(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = BEAM_PROFILE_WIDTH;
   canvas.height = 1;
@@ -129,24 +186,14 @@ export function getDustSpot(
   return { x: getBeamMiddleX(beam, progress) + sway * getBeamHalfWidth(progress), y };
 }
 
-/**
- * Draws the beam, the pool of light on the floor, the lamp and the dust in the light.
- * `time` counts from the moment the light came on, and `floorX` is where it points.
- */
-export function drawSpotlight(
+// Draws the beam strip by strip
+function drawBeam(
   context: CanvasRenderingContext2D,
-  size: SceneSize,
-  beamProfile: HTMLCanvasElement,
-  time: number,
-  floorX: number,
-): void {
-  const { floorY } = size;
-  const beam = getBeam(size, floorX);
-
-  // It warms up quickly, then keeps a slight shimmer
-  const strength = Math.min(1, 0.25 + time / 14) * (0.98 + 0.02 * Math.sin(time * 0.7));
-
-  // The beam, strip by strip
+  { floorY }: SceneSize,
+  profile: HTMLCanvasElement,
+  beam: Beam,
+  strength: number,
+) {
   const beamEnd = floorY + BEAM_BELOW_FLOOR;
   for (let y = LAMP_Y; y < beamEnd; y += BEAM_STRIP_HEIGHT) {
     const progress = getBeamProgress(beam, y);
@@ -158,8 +205,28 @@ export function drawSpotlight(
       opacity *= Math.max(0, (beamEnd - y) / fadeLength) ** 1.4;
     }
     context.globalAlpha = opacity;
-    context.drawImage(beamProfile, x - halfWidth, y, 2 * halfWidth, BEAM_STRIP_HEIGHT);
+    context.drawImage(profile, x - halfWidth, y, 2 * halfWidth, BEAM_STRIP_HEIGHT);
   }
+}
+
+/**
+ * Draws the beam, the pool of light on the floor, the lamp and the dust in the light.
+ * `time` counts from the moment the light came on, and `floorX` is where it points.
+ */
+export function drawSpotlight(
+  context: CanvasRenderingContext2D,
+  size: SceneSize,
+  paintBeam: BeamPainter,
+  time: number,
+  floorX: number,
+): void {
+  const { floorY } = size;
+  const beam = getBeam(size, floorX);
+
+  // It warms up quickly, then keeps a slight shimmer
+  const strength = Math.min(1, 0.25 + time / 14) * (0.98 + 0.02 * Math.sin(time * 0.7));
+
+  paintBeam(context, size, beam, strength);
 
   // The pool on the floor, and the lamp
   const pool = { x: floorX, y: floorY, radiusX: POOL_RADIUS_X, radiusY: POOL_RADIUS_Y };

@@ -1,8 +1,10 @@
 import { getDitherOrder } from '../../badge/dither';
-import { createSurface, fillBox, fillWithArt } from '../../badge/pixel-art';
+import { createSurface, fillWithArt } from '../../badge/pixel-art';
 import { TEXT_FONT, drawText, measureText } from '../../badge/pixel-font';
 import { drawGlint } from '../../badge/pixelfx/light';
 import { ICON_SIZE, getIconIndex } from '../../content/skill-icons';
+import { BLACK } from '../../scene/colors';
+import { createPixelGrid, setPixel } from '../../scene/pixel-grid';
 
 const NAME_COLOR = '#b0a8bd';
 
@@ -49,7 +51,8 @@ export function drawSkillStrip(
 
 /** Draws a round light that breaks up into dots toward its edge. It is used as a mask. */
 export function drawDottedLight(pixelSize: number): HTMLCanvasElement {
-  const { canvas, context } = createSurface(LIGHT_SIZE * pixelSize, LIGHT_SIZE * pixelSize);
+  const art = createSurface(LIGHT_SIZE, LIGHT_SIZE);
+  const dots = createPixelGrid(art.context, LIGHT_SIZE, LIGHT_SIZE);
   const radius = LIGHT_SIZE / 2;
 
   for (let y = 0; y < LIGHT_SIZE; y++) {
@@ -57,11 +60,15 @@ export function drawDottedLight(pixelSize: number): HTMLCanvasElement {
       // Solid in the middle half, then fewer and fewer dots
       const distance = Math.hypot(x - radius, y - radius) / radius;
       if ((1 - distance) * 2 * DITHER_STEPS > getDitherOrder(x, y)) {
-        fillBox(context, x * pixelSize, y * pixelSize, pixelSize, pixelSize, '#fff');
+        setPixel(dots, x, y, BLACK);
       }
     }
   }
-  return canvas;
+  art.context.putImageData(dots.imageData, 0, 0);
+
+  const light = createSurface(LIGHT_SIZE * pixelSize, LIGHT_SIZE * pixelSize);
+  fillWithArt(light, art.canvas);
+  return light.canvas;
 }
 
 /** Draws one small star. */
