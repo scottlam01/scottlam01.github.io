@@ -1,4 +1,6 @@
-import { CARD_HEIGHT, CARD_WIDTH } from './constants';
+import { EYES } from '../scene/entrance-steps';
+import { getIdleIndex } from '../scene/layers/idle';
+import { CARD_HEIGHT, CARD_WIDTH, CLIP_ABOVE_CARD } from './constants';
 import { DARK_PURPLE, INK, PAPER, PAPER_LINE } from './colors';
 import { drawBlankCard } from './card-shape';
 import { getDitherOrder } from './dither';
@@ -15,41 +17,53 @@ const PHOTO_COLORS = ['#8f86b8', '#a89fd0', '#c9b3ff', '#e2d6ff'];
 // The part of the photo where two purples mix. The rest of each band is one flat color.
 const PHOTO_BLEND = 0.5;
 
-// The width of one drawing on the character's sprite sheet, which starts with the idle drawings
+// The width of one drawing on the character's idle sheet, and the row that his eyes are in
 const SPRITE_FRAME_WIDTH = 44;
-
-// How long each idle drawing stays, in milliseconds. The character on the stage idles the same way.
-const IDLE_TIMES = [420, 170, 170, 420, 130, 170, 170, 280, 280];
+const SPRITE_EYE_ROW = 20;
 
 // The part of a drawing that fits in the photo, and how much larger it is shown there
 const PORTRAIT = { left: 4, top: 4, width: 31, height: 28 };
 const PORTRAIT_SCALE = 2;
 const PORTRAIT_TOP = 37;
 
+/** How far his eyes in the photo are below the top of the clip, in art pixels. */
+export const EYES_BELOW_CLIP: number =
+  CLIP_ABOVE_CARD + PORTRAIT_TOP + (SPRITE_EYE_ROW - PORTRAIT.top) * PORTRAIT_SCALE;
+
 // The widths of the barcode's lines and gaps in turn. It is only for show and can't be scanned.
 const BARCODE = { left: 12, top: 115, width: 80, height: 14 };
 const BARCODE_PATTERN = '2112312113122113211231121321123121132112211321312112';
 const BARCODE_WIDEST_GAP = 2;
 
-/** One moment of the front's animation. */
-export interface FrontFrame {
+/** The front of the card, with him in the photo. */
+export interface Front {
   canvas: HTMLCanvasElement;
-  /** How long it stays, in milliseconds. */
-  duration: number;
+  /** Moves his animation on. `eyes` is one of EYES. */
+  update(seconds: number, eyes: number): void;
 }
 
-/** Draws the front of the card once for every idle drawing. He breathes and blinks in his photo. */
-export function createFrontFrames(character: HTMLImageElement): FrontFrame[] {
+/** Draws the front of the card. He breathes, blinks and looks around in his photo. */
+export function createFront(character: HTMLImageElement): Front {
   const card = createFrontCard();
+  const { canvas, context } = createSurface(card.width, card.height);
+  context.imageSmoothingEnabled = false;
+  let idleTimeMs = 0;
+  let shownIndex: number | null = null;
 
-  return IDLE_TIMES.map((duration, idleIndex) => {
+  // The character on the stage idles the same way
+  function update(seconds: number, eyes: number) {
+    idleTimeMs += seconds * 1000;
+    const index = getIdleIndex(idleTimeMs, eyes);
+    if (index === shownIndex) {
+      return;
+    }
+    shownIndex = index;
+
     // Copy the card, then put this drawing of him in the photo
-    const { canvas, context } = createSurface(card.width, card.height);
     context.drawImage(card, 0, 0);
-    context.imageSmoothingEnabled = false;
     context.drawImage(
       character,
-      idleIndex * SPRITE_FRAME_WIDTH + PORTRAIT.left,
+      index * SPRITE_FRAME_WIDTH + PORTRAIT.left,
       PORTRAIT.top,
       PORTRAIT.width,
       PORTRAIT.height,
@@ -58,8 +72,10 @@ export function createFrontFrames(character: HTMLImageElement): FrontFrame[] {
       PORTRAIT.width * PORTRAIT_SCALE,
       PORTRAIT.height * PORTRAIT_SCALE,
     );
-    return { canvas, duration };
-  });
+  }
+
+  update(0, EYES.normal);
+  return { canvas, update };
 }
 
 // Everything on the front that doesn't move

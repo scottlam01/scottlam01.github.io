@@ -1,9 +1,10 @@
 import gsap from 'gsap';
+import { createGaze } from '../scene/gaze';
 import { createBackArt } from './back';
 import { createBadgeSize, getPixelRatio } from './badge-size';
 import { createCardView } from './card-view';
 import { CARD_WIDTH } from './constants';
-import { createFrontFrames } from './front';
+import { createFront, EYES_BELOW_CLIP } from './front';
 import { createGoldShine } from './gold-shine';
 import { createLanyardArt } from './lanyard';
 import type { BadgeSide } from './motion';
@@ -48,8 +49,9 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
   const lanyardArt = createLanyardArt();
   const shine = createGoldShine();
   const strapView = createStrapView(lanyardArt);
+  const front = createFront(character);
   const cardView = createCardView({
-    frontFrames: createFrontFrames(character),
+    front,
     backArt: createBackArt(),
     lanyardArt,
     shine,
@@ -57,6 +59,7 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
 
   const root = document.createElement('div');
   root.style.cssText = ROOT_STYLE;
+  const gaze = createGaze(root);
   const input = createPointerInput({ root, swing, onTap: flip });
 
   let isPaused = false;
@@ -111,7 +114,18 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
     shine.update(seconds, motion.pose);
     input.placeAreas(motion.pose);
     strapView.draw(swing, motion.pose);
-    cardView.draw(seconds, swing.size, motion.pose);
+    front.update(seconds, getGazeEyes());
+    cardView.draw(swing.size, motion.pose);
+  }
+
+  // His eyes in the photo follow the mouse too, wherever the card swings
+  function getGazeEyes(): number {
+    const { x, y, angle } = motion.pose;
+    const distance = EYES_BELOW_CLIP * swing.size.scale;
+    return gaze.getEyes({
+      x: x + Math.sin(angle) * distance,
+      y: y + Math.cos(angle) * distance,
+    });
   }
 
   // ---------- Start ----------
@@ -145,6 +159,7 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
       updateClock();
       resizeObserver.disconnect();
       input.destroy();
+      gaze.destroy();
       root.remove();
       container.style.pointerEvents = oldPointerEvents;
     },

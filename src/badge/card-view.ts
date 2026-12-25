@@ -11,7 +11,7 @@ import {
   CLIP_WIDTH,
   GLINT_MARGIN,
 } from './constants';
-import type { FrontFrame } from './front';
+import type { Front } from './front';
 import type { GoldShine } from './gold-shine';
 import type { LanyardArt } from './lanyard';
 import { limit } from './math';
@@ -73,7 +73,7 @@ interface Sheet extends Surface {
 
 /** The drawings that the card is made of. */
 export interface CardViewOptions {
-  frontFrames: FrontFrame[];
+  front: Front;
   backArt: HTMLCanvasElement;
   lanyardArt: LanyardArt;
   shine: GoldShine;
@@ -84,13 +84,12 @@ export interface CardView {
   /** The parts of the view, from back to front. */
   elements: HTMLElement[];
   resize(size: BadgeSize): void;
-  /** Draws the card and moves the photo's animation on. */
-  draw(seconds: number, size: BadgeSize, pose: BadgePose): void;
+  draw(size: BadgeSize, pose: BadgePose): void;
 }
 
 /** Draws the card and the clip as stacked canvases that the browser turns in 3D. */
 export function createCardView(options: CardViewOptions): CardView {
-  const { frontFrames, backArt, lanyardArt, shine } = options;
+  const { front, backArt, lanyardArt, shine } = options;
 
   // The element that moves, inside one that stays in place
   const space = document.createElement('div');
@@ -126,24 +125,12 @@ export function createCardView(options: CardViewOptions): CardView {
   // The face is mixed at its own size first, then enlarged
   const face = createSurface(CARD_WIDTH, CARD_HEIGHT);
   const lamp = createSurface(CARD_WIDTH, CARD_HEIGHT);
-  const cardEdgeArt = createDarkCopy(frontFrames[0].canvas, CARD_EDGE_DARKNESS);
+  const cardEdgeArt = createDarkCopy(front.canvas, CARD_EDGE_DARKNESS);
   const clipEdgeArt = createDarkCopy(lanyardArt.clipCore, CLIP_EDGE_DARKNESS);
-
-  let frameIndex = 0;
-  let frameTimeLeft = frontFrames[0].duration;
-
-  // Goes to the next drawing of the photo when it is time
-  function playPhoto(seconds: number) {
-    frameTimeLeft -= seconds * 1000;
-    while (frameTimeLeft <= 0) {
-      frameIndex = (frameIndex + 1) % frontFrames.length;
-      frameTimeLeft += frontFrames[frameIndex].duration;
-    }
-  }
 
   function drawFace(size: BadgeSize, pose: BadgePose) {
     const { context } = face;
-    const art = pose.side === 'front' ? frontFrames[frameIndex].canvas : backArt;
+    const art = pose.side === 'front' ? front.canvas : backArt;
 
     // The card's own drawing with the gold shine on it
     context.globalCompositeOperation = 'source-over';
@@ -233,9 +220,7 @@ export function createCardView(options: CardViewOptions): CardView {
       resizeCanvas(glints.canvas, width * scale, height * scale, pixelRatio);
     },
 
-    draw(seconds, size, pose) {
-      playPhoto(seconds);
-
+    draw(size, pose) {
       // Move the card, then turn it
       const { scale } = size;
       const depth = (-CARD_THICKNESS / 2) * scale;

@@ -13,27 +13,33 @@ const BLINK_DRAWING = 4;
  */
 export function getIdleActor(timeline: SceneTimeline, frame: number, gazeEyes: number): Actor {
   const time = frame - timeline.idleStarts;
-  let idleDrawing = getIdleDrawing(time * FRAME_DURATION_MS);
-  let eyes = gazeEyes;
+  const timeMs = time * FRAME_DURATION_MS;
+  let drawing = getIdleIndex(timeMs, gazeEyes);
 
   // While he glances, only the glance may blink, so hold the drawing before the usual blink
   if (frame < timeline.standing) {
-    eyes = findStep(GLANCE_STEPS, time).drawing;
-    if (idleDrawing === BLINK_DRAWING) {
-      idleDrawing = BLINK_DRAWING - 1;
-    }
-  } else if (idleDrawing === BLINK_DRAWING) {
-    // Only the normal eyes have the blink in their own drawings
-    eyes = EYES.normal;
+    const eyes = findStep(GLANCE_STEPS, time).drawing;
+    const idleDrawing = getIdleDrawing(timeMs);
+    const heldDrawing = idleDrawing === BLINK_DRAWING ? BLINK_DRAWING - 1 : idleDrawing;
+    drawing = eyes * IDLE_DURATIONS_MS.length + heldDrawing;
   }
 
   return {
     sheet: 'idle',
-    drawing: eyes * IDLE_DURATIONS_MS.length + idleDrawing,
+    drawing,
     offsetX: 0,
     height: 0,
     hasShadow: true,
   };
+}
+
+/** Which drawing of the idle sheet to show after this long, with these eyes from EYES. */
+export function getIdleIndex(idleTimeMs: number, gazeEyes: number): number {
+  const idleDrawing = getIdleDrawing(idleTimeMs);
+
+  // Only the normal eyes have the blink in their own drawings
+  const eyes = idleDrawing === BLINK_DRAWING ? EYES.normal : gazeEyes;
+  return eyes * IDLE_DURATIONS_MS.length + idleDrawing;
 }
 
 function getIdleDrawing(idleTimeMs: number): number {

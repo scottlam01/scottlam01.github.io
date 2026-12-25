@@ -22,8 +22,8 @@ const DIRECTIONS = [
   EYES.upRight,
 ];
 
-/** A place on the stage, in CSS pixels from its top left corner. */
-export interface StagePoint {
+/** A place in CSS pixels, measured from the top left corner of the area he is in. */
+export interface AreaPoint {
   x: number;
   y: number;
 }
@@ -31,13 +31,13 @@ export interface StagePoint {
 /** Follows the mouse, so that his eyes can too. */
 export interface Gaze {
   /** Which eyes to draw now, one of EYES, when his face is at this place. */
-  getEyes(face: StagePoint): number;
+  getEyes(face: AreaPoint): number;
   destroy(): void;
 }
 
-/** Watches the mouse over the stage. Touches don't count. */
-export function createGaze(stage: HTMLElement): Gaze {
-  let mouse: StagePoint | null = null;
+/** Watches the mouse on the whole page for the area he is in. Touches don't count. */
+export function createGaze(area: HTMLElement): Gaze {
+  let mouse: AreaPoint | null = null;
   let movedAt = 0;
   let eyes = EYES.normal;
   let changedAt = 0;
@@ -47,15 +47,13 @@ export function createGaze(stage: HTMLElement): Gaze {
     if (event.pointerType !== 'mouse') {
       return;
     }
-    const { left, top, bottom } = stage.getBoundingClientRect();
-    const isOverStage = event.clientY >= top && event.clientY < bottom;
-    mouse = isOverStage ? { x: event.clientX - left, y: event.clientY - top } : null;
+    const { left, top } = area.getBoundingClientRect();
+    mouse = { x: event.clientX - left, y: event.clientY - top };
     movedAt = performance.now();
   };
   const handleLeave = () => {
     mouse = null;
   };
-  // Listen on the whole page, because the links at the top lie over the stage
   const page = document.documentElement;
   page.addEventListener('pointermove', handleMove);
   page.addEventListener('pointerleave', handleLeave);
@@ -83,7 +81,7 @@ export function createGaze(stage: HTMLElement): Gaze {
 }
 
 // The eyes that look from his face to the mouse
-function getEyesTowards(face: StagePoint, mouse: StagePoint): number {
+function getEyesTowards(face: AreaPoint, mouse: AreaPoint): number {
   const distanceX = mouse.x - face.x;
   const distanceY = mouse.y - face.y;
   if (Math.hypot(distanceX, distanceY) < NEAR_DISTANCE_PX) {
