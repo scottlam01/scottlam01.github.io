@@ -4,6 +4,12 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-24
+
+### Changed
+
+- The hand bursts into gold dust right as it snaps, and he flies in a little sooner.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added
