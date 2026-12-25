@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
 ### Added
 
 - I float on my back above the front project, in a beam of light. Near cards pass in front of me, and far ones behind me. The light from the sky and the beam falls on me.
