@@ -324,8 +324,13 @@ html:not([data-intro='done']) .hero-letter {
 }
 
 /* ---------- Sky behind the page, from the About section to the skills ----------
-   sky-area.tsx draws it on one canvas, which stays on the screen while the sections scroll by. */
+   sky-area.tsx draws it on one canvas, which stays on the screen while the sections scroll by.
+   Phones hide the bars of the browser during a scroll, and the screen gets taller. The sky fills
+   the tallest screen, so that no empty strip shows where a bar was. Some browsers on iPhones give
+   lvh the height with the bars, so dvh, the height right now, counts too. */
 .sky-area {
+  --tallest-screen: max(100lvh, 100dvh);
+  --bar-room: calc(var(--tallest-screen) - 100svh);
   position: relative;
   isolation: isolate;
   /* Some parts are as wide as the screen, which includes the scrollbar */
@@ -362,7 +367,7 @@ html:not([data-intro='done']) .hero-letter {
   position: sticky;
   top: 0;
   width: 100%;
-  height: 100svh;
+  height: var(--tallest-screen);
   opacity: 0;
   transition: opacity 600ms ease-out;
 }
@@ -371,7 +376,9 @@ html:not([data-intro='done']) .hero-letter {
   opacity: 1;
 }
 
-/* Keeps the sky dark behind the skills, as dark as the projects end */
+/* Keeps the sky dark behind the skills, as dark as the projects end. The two shades melt into each
+   other in 64px, below the room of the browser bars. If they only touched, a line would show between them on screens where an
+   edge falls between two pixels. Together these steps are as dark as one shade. */
 .skills-over-sky {
   position: relative;
 }
@@ -379,11 +386,22 @@ html:not([data-intro='done']) .hero-letter {
 .skills-over-sky::before {
   content: '';
   position: absolute;
-  inset-block: 0;
+  inset-block: var(--bar-room) 0;
   left: 50%;
   z-index: -1;
   width: 100vw;
   background: color-mix(in srgb, var(--color-black) 62%, transparent);
+  mask-image: linear-gradient(
+    transparent,
+    rgb(0 0 0 / 0.273) 8px,
+    rgb(0 0 0 / 0.467) 16px,
+    rgb(0 0 0 / 0.612) 24px,
+    rgb(0 0 0 / 0.725) 32px,
+    rgb(0 0 0 / 0.814) 40px,
+    rgb(0 0 0 / 0.888) 48px,
+    rgb(0 0 0 / 0.948) 56px,
+    #000 64px
+  );
   transform: translateX(-50%);
 }
 
@@ -483,7 +501,10 @@ html:not([data-intro='done']) .hero-letter {
       color-mix(in srgb, var(--color-black) 60%, transparent) calc(var(--page-edge) + 410px),
       transparent calc(var(--page-edge) + 660px)
     );
-    mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.3) 35%, rgb(0 0 0 / 0.75) 70%, #000);
+    mask-image:
+      linear-gradient(transparent, rgb(0 0 0 / 0.3) 35%, rgb(0 0 0 / 0.75) 70%, #000),
+      linear-gradient(#000 calc(100% - 32px), transparent);
+    mask-composite: intersect;
     transform: translateX(-50%);
     pointer-events: none;
   }
@@ -518,18 +539,21 @@ html:not([data-intro='done']) .hero-letter {
   isolation: isolate;
 }
 
-/* Keeps the sky dark behind the words */
+/* Keeps the sky dark behind the words. It goes on below the stage, behind the browser bars, and then
+   fades out in 64px, over the shade of the skills. */
 .projects-stage::before {
+  --overhang: calc(var(--bar-room) + 64px);
   content: '';
   position: absolute;
-  inset-block: 0;
+  inset-block: 0 calc(-1 * var(--overhang));
   left: 50%;
   z-index: -1;
   width: 100vw;
   background: linear-gradient(
-    transparent 52%,
-    color-mix(in srgb, var(--color-black) 62%, transparent) 72%
+    transparent calc((100% - var(--overhang)) * 0.52),
+    color-mix(in srgb, var(--color-black) 62%, transparent) calc((100% - var(--overhang)) * 0.72)
   );
+  mask-image: linear-gradient(#000 calc(100% - 64px), transparent);
   transform: translateX(-50%);
 }
 
@@ -676,6 +700,16 @@ html:not([data-intro='done']) .hero-letter {
       90deg,
       color-mix(in srgb, var(--color-black) 60%, transparent) calc(var(--page-edge) + 410px),
       transparent calc(var(--page-edge) + 660px)
+    );
+    /* It starts 32px above the stage too, and melts into the shade of the About section there */
+    top: -32px;
+    mask-image: linear-gradient(
+      transparent,
+      rgb(0 0 0 / 0.467) 8px,
+      rgb(0 0 0 / 0.725) 16px,
+      rgb(0 0 0 / 0.888) 24px,
+      #000 32px calc(100% - 64px),
+      transparent
     );
   }
 

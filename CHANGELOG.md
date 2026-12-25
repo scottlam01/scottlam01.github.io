@@ -4,6 +4,11 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Fixed
+
+- A thin line no longer shows in the sky between the projects and "What I work with".
+- On phones, the sky now fills the space that a hidden browser bar leaves, and the projects no longer jump when a bar hides or comes back.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added
