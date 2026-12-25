@@ -8,9 +8,10 @@ import {
   SPARK_COLUMN,
   SPARK_ROW,
 } from '../constants';
+import { clamp } from '../math';
 import type { SceneSize } from '../scene-size';
 import type { Sprite } from '../sprites';
-import { HAND_APPEARS, HAND_BREAKS_UP, SNAP } from '../timeline';
+import { HAND_APPEARS, HAND_BREAKS_UP, HAND_GONE } from '../timeline';
 import { getSparkBrightness } from './burst';
 
 const PIXELS_PER_FRAME = HAND_FRAME_SIZE * HAND_FRAME_SIZE;
@@ -31,10 +32,7 @@ const SPARK_FALLOFF = 24;
 // to the side, so that only its glow lands on the screen.
 const GLOW_BLURS = [10, 20];
 const GLOW_OPACITY = 0.5;
-const GLOW_FADE = 3;
 const GLOW_OFFSET = 2000;
-
-const SHADOW_FADE = 2.5;
 
 /** One drawing of the hand with its depth: for each pixel, its height and which way it faces. */
 export interface HandSurface {
@@ -44,10 +42,10 @@ export interface HandSurface {
   slopesY: Float32Array;
 }
 
-/** Works out the depth of every hand drawing. It is slow, so do it once after loading. */
+/** Works out the depth of the hand drawings up to the snap. It is slow, so do it only once. */
 export function createHandSurfaces(hand: Sprite): HandSurface[] {
   const surfaces: HandSurface[] = [];
-  for (let frameIndex = 0; frameIndex < HAND_FRAME_COUNT; frameIndex++) {
+  for (let frameIndex = 0; frameIndex <= getHandFrameIndex(HAND_BREAKS_UP); frameIndex++) {
     surfaces.push(createHandSurface(hand, frameIndex));
   }
   return surfaces;
@@ -119,15 +117,8 @@ function spreadDistance(distances: Float32Array, i: number, direction: number) {
   );
 }
 
-/**
- * Colors one hand drawing by the light that falls on it.
- * `curtainLight` is how much light bounces back off the curtain, from 0 to 1.
- */
-function lightHand(
-  surface: HandSurface,
-  sparkBrightness: number,
-  curtainLight: number,
-): Uint32Array {
+/** Colors one hand drawing by the light that falls on it. */
+function lightHand(surface: HandSurface, sparkBrightness: number): Uint32Array {
   const litColors = new Uint32Array(PIXELS_PER_FRAME);
   for (let i = 0; i < PIXELS_PER_FRAME; i++) {
     const color = surface.colors[i];
@@ -155,14 +146,10 @@ function lightHand(
     const falloff = 1 + (distance / SPARK_FALLOFF) ** 2;
     const spark = (sparkBrightness * 2.1 * Math.max(0, facesSpark)) / falloff;
 
-    // Wine red light from the curtain falls on the edges that face away from the lamp
-    const rim =
-      curtainLight * Math.max(0, 0.75 * facingX + 0.5 * facingY) * (1 - facingZ) * 1.5;
-
     // Add it all up
-    red = red * (base - 0.09 * curtainLight) + 255 * spark * 0.8 + 165 * rim;
-    green = green * (base - 0.12 * curtainLight) + 205 * spark * 0.75 + 60 * rim;
-    blue = blue * base + 110 * spark * 0.6 + 155 * rim;
+    red = red * base + 255 * spark * 0.8;
+    green = green * base + 205 * spark * 0.75;
+    blue = blue * base + 110 * spark * 0.6;
 
     litColors[i] = packColor(Math.min(255, red), Math.min(255, green), Math.min(255, blue));
   }
@@ -178,6 +165,11 @@ export function getHandBeat(frame: number): number {
 export function getHandFrameIndex(frame: number): number {
   const frameIndex = Math.floor(frame) - HAND_APPEARS;
   return Math.max(0, Math.min(HAND_FRAME_COUNT - 1, frameIndex));
+}
+
+/** How much of the hand is still there, from 1 to 0. Its light and its shadow go with it. */
+export function getHandShare(frame: number): number {
+  return clamp((HAND_GONE - frame) / (HAND_GONE - HAND_BREAKS_UP));
 }
 
 /** The hand on its own canvas. */
@@ -196,11 +188,9 @@ export function createHandLayer(
 
   return {
     draw(frame) {
-      // The light from the curtain comes up after the snap
       const beat = getHandBeat(frame);
-      const curtainLight = Math.max(0, Math.min(1, (beat - SNAP) / 2));
       const surface = surfaces[getHandFrameIndex(beat)];
-      pixels.set(lightHand(surface, getSparkBrightness(beat), curtainLight));
+      pixels.set(lightHand(surface, getSparkBrightness(beat)));
       context.putImageData(imageData, 0, 0);
     },
   };
@@ -216,8 +206,8 @@ export function drawHandShadow(
 ): void {
   // It fades as the hand breaks up
   const beat = getHandBeat(frame);
-  const fade = beat < HAND_BREAKS_UP ? 1 : 1 - (beat - HAND_BREAKS_UP) / SHADOW_FADE;
-  if (fade <= 0) {
+  const fade = getHandShare(frame);
+  if (fade === 0) {
     return;
   }
 
@@ -244,8 +234,7 @@ export function drawHandGlow(
 ): void {
   // It fades as the hand breaks up
   const beat = getHandBeat(frame);
-  const fade =
-    beat < HAND_BREAKS_UP ? 1 : Math.max(0, 1 - (frame - HAND_BREAKS_UP) / GLOW_FADE);
+  const fade = getHandShare(frame);
   if (fade === 0) {
     return;
   }
@@ -269,8 +258,9 @@ export function drawHandGlow(
   context.restore();
 }
 
-/** The colors of the last hand drawing at the moment it starts to break up. */
-export function getLastHandColors(surfaces: HandSurface[]): Uint32Array {
+/** The colors of the hand at the moment it breaks up. */
+export function getSnappedHandColors(surfaces: HandSurface[]): Uint32Array {
   // Use the light of that moment only, so that the colors don't change as the hand breaks up
-  return lightHand(surfaces[HAND_FRAME_COUNT - 1], getSparkBrightness(HAND_BREAKS_UP), 1);
+  const surface = surfaces[getHandFrameIndex(HAND_BREAKS_UP)];
+  return lightHand(surface, getSparkBrightness(HAND_BREAKS_UP));
 }

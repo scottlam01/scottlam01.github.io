@@ -26,8 +26,8 @@ import {
 const FULL_CIRCLE = Math.PI * 2;
 
 // The hand dissolves from the spark outwards. The furthest pixels leave this much later.
-const DISSOLVE_LENGTH = 4.3;
-const DISSOLVE_ROUGHNESS = 0.8;
+const DISSOLVE_LENGTH = 0.6;
+const DISSOLVE_ROUGHNESS = 0.3;
 const FURTHEST_PIXEL = 51;
 
 // The spiral: two arms on a tilted disc that turns slowly
@@ -130,7 +130,7 @@ export function createGrainPath(
   const turn = (((armAngle - startAngle) % FULL_CIRCLE) + FULL_CIRCLE) % FULL_CIRCLE;
 
   // The edge of the dissolve is a little wavy, so it looks eaten away
-  const wave = 0.35 * Math.sin(startAngle * 5 + startDistance * 0.12);
+  const wave = 0.05 * Math.sin(startAngle * 5 + startDistance * 0.12);
   const edgeArrives = (startDistance / FURTHEST_PIXEL) * DISSOLVE_LENGTH + wave;
 
   return {

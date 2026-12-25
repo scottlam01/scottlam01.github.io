@@ -6,7 +6,7 @@ import { smooth } from '../math';
 import type { SceneSize } from '../scene-size';
 import type { Sprite } from '../sprites';
 import { RAYS_GONE, RAYS_LEAVE, SNAP } from '../timeline';
-import { getHandFrameIndex } from './hand';
+import { getHandFrameIndex, getHandShare } from './hand';
 
 // When the light bursts out, just before the snap, is at its brightest, and starts to fade
 const RAYS_START = SNAP - 0.4;
@@ -103,8 +103,11 @@ export function drawLightRays(
   const reach = Math.hypot(size.width, size.height) * REACH_SHARE;
   fillRays(spareContext, size, rays, reach, frame);
   spareContext.globalCompositeOperation = 'destination-out';
-  silhouette.trace(hand.image, getHandFrameIndex(frame), HAND_FRAME_SIZE, SHADOW_COLOR);
-  cutHandShadow(spareContext, size, silhouette);
+  const handShare = getHandShare(frame);
+  if (handShare > 0) {
+    silhouette.trace(hand.image, getHandFrameIndex(frame), HAND_FRAME_SIZE, SHADOW_COLOR);
+    cutHandShadow(spareContext, size, silhouette, handShare);
+  }
   cutHole(spareContext, size, reach * getProgress(RAYS_LEAVE, RAYS_GONE, frame));
 
   // 3. Add it to the light on the stage
@@ -153,6 +156,7 @@ function cutHandShadow(
   context: CanvasRenderingContext2D,
   size: SceneSize,
   silhouette: Silhouette,
+  handShare: number,
 ) {
   // Every copy grows away from the spark, because that is where the light comes from
   const { sparkX, sparkY } = size;
@@ -160,7 +164,7 @@ function cutHandShadow(
     const progress = i / SHADOW_COPY_COUNT;
     const grow = SHADOW_SMALLEST + SHADOW_GROWTH * progress ** 1.25;
     const copySize = HAND_FRAME_SIZE * grow;
-    context.globalAlpha = SHADOW_OPACITY * (1 - SHADOW_FADE * progress);
+    context.globalAlpha = SHADOW_OPACITY * (1 - SHADOW_FADE * progress) * handShare;
     context.drawImage(
       silhouette.canvas,
       sparkX + (size.handLeft - sparkX) * grow,

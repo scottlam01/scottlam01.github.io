@@ -6,7 +6,7 @@ import { HAND_FRAME_SIZE } from '../constants';
 import { clamp, mix, smooth } from '../math';
 import { scatter } from '../random';
 import type { SceneSize } from '../scene-size';
-import { DUST_GONE, FLIGHT_STARTS, HAND_BREAKS_UP } from '../timeline';
+import { DUST_GONE, FLIGHT_STARTS } from '../timeline';
 import type { DustMoment, GrainPath, MotePath, Spot } from './dust-motion';
 import {
   createGrainPath,
@@ -18,7 +18,7 @@ import {
 } from './dust-motion';
 import { getFlyerY } from './flight';
 import type { HandSurface } from './hand';
-import { getLastHandColors } from './hand';
+import { getSnappedHandColors } from './hand';
 import { BEAM_DUST_COUNT } from './spotlight';
 
 // Most pixels are powder that fades quickly. The rest are motes that stay in the air.
@@ -28,7 +28,7 @@ const POWDER_EXTRA_LIFETIME = 2.6;
 const POWDER_SMALLEST_SHARE = 0.4;
 
 // The motes go out one by one from this frame on. The last few stay on as dust in the beam.
-const MOTES_START_ENDING = HAND_BREAKS_UP + 12;
+const MOTES_START_ENDING = FLIGHT_STARTS + 6.5;
 const MOTES_ENDING_LENGTH = 21;
 const MOTE_FADE_LENGTH = 8;
 const LAST_MOTE_FADE_LENGTH = 5;
@@ -42,7 +42,7 @@ const WARM_STEPS = 10;
 const LAST_WARM_STEP = WARM_STEPS - 1;
 
 // It turns cream this long before it leaves the hand, and takes this long to reach gold
-const KINDLE_LENGTH = 0.8;
+const KINDLE_LENGTH = 0.3;
 const WARM_LENGTH = 6;
 
 // A mote changes from a pixel of the hand to its own size in this time, and to this in the beam
@@ -98,10 +98,10 @@ export interface Dust {
   glow: HTMLCanvasElement;
 }
 
-/** Turns every pixel of the last hand drawing into a grain of powder or a mote. */
+/** Turns every pixel of the snapping hand into a grain of powder or a mote. */
 export function createDust(surfaces: HandSurface[]): Dust {
   // Find the pixels that show
-  const colors = getLastHandColors(surfaces);
+  const colors = getSnappedHandColors(surfaces);
   const pixelIndexes: number[] = [];
   for (let i = 0; i < colors.length; i++) {
     if (isVisible(colors[i])) {

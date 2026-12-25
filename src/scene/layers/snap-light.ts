@@ -10,7 +10,7 @@ import type { Sprite } from '../sprites';
 import { SNAP } from '../timeline';
 import type { Burst, Ray, Twinkle } from './burst';
 import { getOpeningRadius, getRayReach } from './burst';
-import { getHandFrameIndex } from './hand';
+import { getHandFrameIndex, getHandShare } from './hand';
 
 // The light of the snap, drawn smoothly like the spotlight. Times count from the snap.
 
@@ -241,16 +241,20 @@ function fitCanvas(context: CanvasRenderingContext2D, width: number, height: num
   context.clearRect(0, 0, width, height);
 }
 
-// Takes away the light that a drawing covers
+// Takes away the light that a drawing of the hand covers, while there is a hand
 function cutOut(
   context: CanvasRenderingContext2D,
   size: SceneSize,
   sprite: Sprite,
   frame: number,
 ) {
+  const handShare = getHandShare(frame);
+  if (handShare === 0) {
+    return;
+  }
   context.save();
   context.globalCompositeOperation = 'destination-out';
-  context.globalAlpha = 1;
+  context.globalAlpha = handShare;
   context.imageSmoothingEnabled = false;
   context.drawImage(
     sprite.image,
