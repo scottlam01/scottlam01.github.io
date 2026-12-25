@@ -28,6 +28,7 @@ export interface TextOptions {
 
 /** Everyday text. Capitals are 7 pixels tall, and small letters 5. */
 export const TEXT_FONT: PixelFont = createFont(3, `
++ 1 ..#../..#../#####/..#../..#..
 A 0 .##./#..#/#..#/####/#..#/#..#/#..#
 B 0 ###./#..#/#..#/###./#..#/#..#/###.
 C 0 .##./#..#/#.../#.../#.../#..#/.##.
@@ -85,6 +86,7 @@ z 2 ####/..#./.#../#.../####
 2 0 .##./#..#/...#/..#./.#../#.../####
 3 0 ###./...#/...#/.##./...#/...#/###.
 4 0 #..#/#..#/#..#/####/...#/...#/...#
+6 0 .##./#.../#.../###./#..#/#..#/.##.
 . 6 #
 , 6 .#/#.
 - 4 ##
@@ -182,7 +184,8 @@ function getGlyph(font: PixelFont, letter: string): Glyph {
   return glyph;
 }
 
-function measureText(font: PixelFont, text: string, letterGap: number): number {
+/** How many pixels wide a text is. */
+export function measureText(font: PixelFont, text: string, letterGap: number): number {
   // Add up the letters and the gaps between them
   let width = 0;
   for (const letter of text) {

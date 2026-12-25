@@ -20,8 +20,9 @@ export const profile: Profile = {
   role: 'Full-stack developer',
   focus: 'Web apps, data and interactive design',
   summary:
-    'I’m a computer science graduate who builds things people actually need. ' +
-    'I like solving real problems and making information easier to understand.',
+    'I am a full-stack developer who builds web apps from the database to the interface. I also ' +
+    'like building data pipelines that turn large amounts of raw data into answers people can ' +
+    'use. I plan before I build, and I care about clear structure and readable code.',
   intro:
     'Full-stack developer and computer science graduate working with React, TypeScript, ' +
     'Python and PostgreSQL.',
@@ -33,14 +34,36 @@ export const profile: Profile = {
 export interface QuickFact {
   label: string;
   value: string;
+  /** What the row says when it opens. */
+  detail: string;
 }
 
 /** The quick facts, from top to bottom. */
 export const quickFacts: QuickFact[] = [
-  { label: 'Based in', value: 'Granite Bay, CA' },
-  { label: 'Studied', value: 'Computer Science at CSUMB' },
-  { label: 'Interned at', value: 'Voushify, Oct 2026' },
-  { label: 'Interests', value: 'Full-stack apps, data, interactive design' },
+  {
+    label: 'Based in',
+    value: 'Sacramento area, CA',
+    detail: 'In Granite Bay, just outside of Sacramento.',
+  },
+  {
+    label: 'Studied',
+    value: 'Computer Science at CSUMB',
+    detail: 'B.S. in Computer Science, August 2025, cum laude.',
+  },
+  {
+    label: 'Interning at',
+    value: 'Voushify, since Oct 2026',
+    detail:
+      'Full-stack developer intern at an early-stage startup. I am building a migration ' +
+      'from a legacy framework to React.',
+  },
+  {
+    label: 'Interests',
+    value: 'Full-stack apps, data, interactive design',
+    detail:
+      'Outside of work: building and playing games, putting together PCs, custom keyboards ' +
+      'and powerlifting.',
+  },
 ];
 
 /** A project on the site. */
@@ -92,10 +115,26 @@ export interface SkillGroup {
   items: string;
 }
 
-/** The skills, from top to bottom. */
+/**
+ * The skills, from top to bottom. Every group but the last lists only what a finished project or a
+ * job has used. Each skill needs an icon in skill-icons.ts.
+ */
 export const skills: SkillGroup[] = [
-  { group: 'Languages', items: 'TypeScript, Python, Java, C++, SQL' },
-  { group: 'Frameworks', items: 'React, Node.js, FastAPI, Spring Boot' },
-  { group: 'Data', items: 'PostgreSQL, MongoDB, Pandas, scikit-learn' },
-  { group: 'Cloud', items: 'AWS, Docker, Kubernetes, GitHub Actions' },
+  { group: 'Languages', items: 'TypeScript, JavaScript, Python, Java, C/C++, SQL, HTML/CSS' },
+  { group: 'Frontend', items: 'React, Tailwind CSS, Vite, Mantine, Motion, Plotly' },
+  { group: 'Backend', items: 'Node.js, FastAPI, Spring Boot, SQLAlchemy, Alembic, WebSockets' },
+  {
+    group: 'Data',
+    items: 'PostgreSQL, MySQL, Supabase, Pandas, NumPy, scikit-learn, Jupyter, Excel',
+  },
+  { group: 'Testing', items: 'Playwright, Vitest, pytest, JUnit' },
+  { group: 'Security', items: 'Google OAuth, JWT, row-level security' },
+  { group: 'Cloud and tools', items: 'Git, Docker, GitHub Actions, Vercel, Render, Linux' },
+  { group: 'Design', items: 'Figma, design systems' },
+  {
+    group: 'Learning and building with',
+    items:
+      'Power BI, Airflow, dbt, Snowflake, XGBoost, MLflow, Rust, three.js, Storybook, k6, ' +
+      'CodeQL, Grafana',
+  },
 ];

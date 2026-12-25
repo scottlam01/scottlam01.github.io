@@ -67,11 +67,11 @@ export function Projects(): ReactNode {
         {/* This screenshot is a chart, so show all of it instead of cropping */}
         <ProjectTile
           project={projects.nextBigGame}
-          className="md:col-span-5"
-          imageClassName="aspect-[16/9] [&_img]:object-contain"
+          className="md:col-span-12 lg:col-span-5"
+          imageClassName="aspect-[16/9] lg:aspect-auto lg:min-h-64 lg:flex-1 [&_img]:object-contain"
         />
-        <SkillsTile className="md:col-span-4" />
-        <ContactTile className="md:col-span-3" />
+        <SkillsTile className="md:col-span-12 lg:col-span-7" />
+        <ContactTile className="md:col-span-12" />
       </div>
     </section>
   );

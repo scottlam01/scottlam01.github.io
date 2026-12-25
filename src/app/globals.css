@@ -230,6 +230,110 @@ html:not([data-intro='done']) .hero-letter {
   will-change: transform;
 }
 
+/* ---------- Quick facts ----------
+   quick-facts.tsx opens the rows and moves the light. */
+
+/* The gold light lies under the text and only shows in the open row */
+.fact-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle 220px at var(--light-x, 70%) var(--light-y, 40%),
+    color-mix(in srgb, var(--color-gold) 24%, transparent),
+    color-mix(in srgb, var(--color-gold) 5%, transparent)
+  );
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* The line between the rows */
+.fact-row::after {
+  content: '';
+  position: absolute;
+  inset: auto 16px -1px;
+  height: 1px;
+  background: var(--color-line);
+  transition: opacity 200ms ease;
+}
+
+.fact-row[data-open='true']::before {
+  opacity: 1;
+}
+
+.fact-row[data-open='true']::after {
+  opacity: 0;
+}
+
+.fact-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 250ms ease,
+    opacity 200ms ease;
+}
+
+.fact-row[data-open='true'] .fact-detail {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* ---------- Skills behind the About section ----------
+   skill-rows.tsx draws the skills and sets the strip values. The box reaches a little past the
+   section, to fill the gap above the projects. */
+.skill-rows {
+  position: absolute;
+  inset: 0 0 -56px;
+  z-index: -1;
+  overflow: clip;
+  contain: strict;
+  pointer-events: none;
+}
+
+/* One strip wider than the screen, so that it can drift by a whole strip before it starts over */
+.skill-row {
+  position: absolute;
+  left: 0;
+  width: calc(100% + var(--strip-width, 0px));
+  height: var(--strip-height, 0);
+  background: var(--strip, none) repeat-x;
+  opacity: 0.2;
+}
+
+.skill-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+
+.skill-twinkle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0.7;
+}
+
+/* A soft dark patch under text, so that the skills behind it stay faint. The soft edge is a
+   shadow, because a blur filter would have to be worked out again while the skills move. */
+.skill-shade {
+  position: relative;
+  isolation: isolate;
+}
+
+.skill-shade::before {
+  --shade-color: color-mix(in srgb, var(--color-black) 72%, transparent);
+  content: '';
+  position: absolute;
+  inset: var(--shade-top, 0) 0 var(--shade-bottom, 0);
+  z-index: -1;
+  background: var(--shade-color);
+  box-shadow: 0 0 28px 14px var(--shade-color);
+}
+
 /* The light on "Click to Start". entrance.tsx moves it. */
 .entrance {
   --light-x: 50%;
