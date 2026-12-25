@@ -73,7 +73,7 @@ export const projects: Record<'eagleView' | 'cores' | 'nextBigGame', Project> = 
     image: `${PROFILE_IMAGES}/cores.png`,
     imageAlt: 'A Cores match showing how to pick and play a card',
     codeUrl: 'https://github.com/scottlam01/Cores',
-    liveUrl: 'https://cores-frontend.vercel.app/',
+    liveUrl: 'https://cores-green.vercel.app/',
   },
   nextBigGame: {
     title: 'Predicting the Next Big Game',

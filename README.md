@@ -21,7 +21,7 @@ Built with Next.js, React, TypeScript, Tailwind CSS and GSAP.
 | Project | What it does | Links |
 | --- | --- | --- |
 | EagleView | Compares job demand, salary and cost of living by location | [Live](https://eagleview-career.vercel.app/), [code](https://github.com/scottlam01/EagleView) |
-| Cores | A real-time multiplayer card game | [Live](https://cores-frontend.vercel.app/), [code](https://github.com/scottlam01/Cores) |
+| Cores | A real-time multiplayer card game | [Live](https://cores-green.vercel.app/), [code](https://github.com/scottlam01/Cores) |
 | Predicting the Next Big Game | Finds which game features go with higher revenue and better ratings on Steam | [Code](https://github.com/scottlam01/Predicting-the-Next-Big-Game) |
 
 ## How it fits together
