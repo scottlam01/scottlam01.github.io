@@ -4,6 +4,23 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+### Added
+
+- Skills and tools drift in rows behind the About section. They light up around the mouse, and the row under it slows down. They stand still for visitors who ask for less motion.
+- A "See all skills" link in the About section.
+- The quick facts open and tell more when you hover, tap or use the keyboard.
+
+### Changed
+
+- The skills tile lists every tool from my projects and work with its own pixel icon, and a group for what I am learning.
+- His eyes in the photo on the badge follow the mouse too.
+- A new About me text, and updated quick facts and skills.
+- The Cores link opens the newest version of the game.
+- The site runs more smoothly on slow computers and phones, and the pictures are much smaller to download.
+- A click on "Click to Start" counts even while the page is still loading.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added
