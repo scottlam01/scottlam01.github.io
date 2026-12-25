@@ -9,13 +9,14 @@ The projects I've built, all on one page, with a pixel art me to welcome you in.
 ## What's inside
 
 - The intro runs on canvas. The code moves the pixel art and draws the curtain, dust, light and shadows, without a game engine or a 3D library.
-- An ID badge hangs next to the summary. You can drag it, throw it and flip it.
-- The projects stand on a spiral staircase of curved cards that turns as you scroll. A small WebGL shader draws it, and it only draws while something moves.
+- An ID badge hangs next to the summary. You can drag it, throw it, flip it, and open my GitHub from it.
+- A purple and gold sky moves behind the page as you scroll, and I float in a beam of light above a pixel art sea. Two small WebGL painters draw the sky and the projects.
+- The projects stand on a spiral staircase of curved cards that turns as you scroll. It only draws while something moves.
 - You can skip the intro once it starts, play it again, or pause the character. It plays once per browser session.
 - Nothing plays until you click. The site also works by keyboard and fits phone screens.
 - There's no server. GitHub Actions builds the site and publishes it to GitHub Pages.
 
-Built with Next.js, React, TypeScript, Tailwind CSS and GSAP.
+Built with Next.js, React, TypeScript, Tailwind CSS, GSAP and Lenis.
 
 ## Projects on the site
 
@@ -33,22 +34,27 @@ Built with Next.js, React, TypeScript, Tailwind CSS and GSAP.
 
 ```
 public/sprites/     the drawings
+public/sky/         the clouds of the sky
 docs/images/        pictures for this page
 scripts/            picks the next version number
 src/
   app/              the page, fonts and colors
   content/          words and links
   components/
-    layout/         the header
+    layout/         the header, and smooth scrolling for the page
     hero/           the first screen
     intro/          Click to Start, countdown and skip button
     about/          the summary, ID badge and quick facts
     projects/       the projects section
+    sky/            the part of the page that has the sky behind it
     skills/         what I work with
     contact/        the invitation to get in touch
     ui/             small shared parts
   badge/            draws and swings the ID badge, without React
   spiral/           draws and turns the staircase of projects, without React
+  sky/              draws the moving sky, the beam and the light on the character, without React
+    endings/        what the beam lands on: the sea and the stardust
+  scroll/           makes the mouse wheel smooth
   scene/            draws the intro on canvas, without React
     layers/         one file for each thing it draws
 ```
@@ -77,10 +83,11 @@ Then open http://localhost:3000. `npm run lint` checks the code, and `npm run bu
 | When each part of the intro happens, after the countdown | `src/scene/timeline.ts`, counted in frames at 12 a second |
 | The box, the jump and the glance, step by step | `src/scene/entrance-steps.ts` |
 | Shape of the project staircase | `src/spiral/shape.ts` |
-| Background behind the projects | `.projects-scenery` in `src/app/globals.css` |
+| Clouds, stars and beam of the sky | `src/sky/`, and the pictures in `public/sky/` |
+| The sea and the stardust | `src/sky/endings/` |
 | Countdown speed | `src/components/intro/use-intro.ts` |
 
-The drawings are in `public/sprites/`. Each file is one row of equal frames with a see-through background. Frames count from 0.
+The drawings are in `public/sprites/`. Each file is one row of equal frames with a see-through background, unless the table says otherwise. Frames count from 0.
 
 | File | Frames | Frame size | What they show |
 | --- | --- | --- | --- |
@@ -92,8 +99,9 @@ The drawings are in `public/sprites/`. Each file is one row of equal frames with
 | `character/jump.webp` | 15 | 128 x 104 | Burst 0-1, starfish 2-5, fall 6-7, land 8-10, dust 11-14 |
 | `character/mouth.webp` | 4 | 128 x 104 | The mouth during the jump: shut, small, half open, wide open |
 | `character/idle.webp` | 45 | 44 x 72 | 9 idle frames for each kind of eyes: normal, open, right, left, shut |
+| `character/float.webp` | 36 | 84 x 54 | Floating on his back above the projects. This one has 6 rows of 6 frames |
 
-To change a drawing, replace the file and keep the same layout. If the frame size or count changes, update `src/scene/constants.ts` and the layer that draws it.
+To change a drawing, replace the file and keep the same layout. If the frame size or count changes, update `src/scene/constants.ts` and the layer that draws it, or `src/sky/character-frames.ts` for `float.webp`.
 
 </details>
 

@@ -1,5 +1,7 @@
-// How fast the staircase catches up with where it should be. Higher is quicker.
-const PULL = 12;
+// How fast the staircase catches up with where it should be. Higher is quicker. It stays close to
+// the scroll, which is smooth already. After a click or a throw it turns gently instead.
+const SCROLL_PULL = 20;
+const GENTLE_PULL = 12;
 
 // A throw carries on for about this many seconds of its speed
 const THROW_SECONDS = 0.22;
@@ -20,6 +22,8 @@ export interface SpiralMotion {
   readonly position: number;
   /** Tells where the staircase should go. */
   setGoal(goal: number): void;
+  /** Turns gently until it arrives, instead of staying close to the scroll. */
+  turnGently(): void;
   grab(): void;
   /** Turns along with the hand. */
   drag(cards: number): void;
@@ -41,6 +45,7 @@ export function createSpiralMotion(firstGoal: number, cardCount: number): Spiral
   let position = firstGoal;
   let speed = 0;
   let isHeld = false;
+  let isGentle = false;
   let grabbedAt = 0;
 
   return {
@@ -50,6 +55,10 @@ export function createSpiralMotion(firstGoal: number, cardCount: number): Spiral
 
     setGoal(newGoal) {
       goal = newGoal;
+    },
+
+    turnGently() {
+      isGentle = true;
     },
 
     grab() {
@@ -81,16 +90,18 @@ export function createSpiralMotion(firstGoal: number, cardCount: number): Spiral
 
       // A spring that never swings past its goal. It keeps the speed it already has, so a new goal
       // can come at any time.
+      const pull = isGentle ? GENTLE_PULL : SCROLL_PULL;
       const distance = position - goal;
-      const push = speed + PULL * distance;
-      const fade = Math.exp(-PULL * seconds);
+      const push = speed + pull * distance;
+      const fade = Math.exp(-pull * seconds);
       position = goal + (distance + push * seconds) * fade;
-      speed = (speed - PULL * push * seconds) * fade;
+      speed = (speed - pull * push * seconds) * fade;
 
       // Stop on the exact spot
       if (Math.abs(position - goal) < ARRIVED_DISTANCE && Math.abs(speed) < ARRIVED_SPEED) {
         position = goal;
         speed = 0;
+        isGentle = false;
         return false;
       }
       return true;

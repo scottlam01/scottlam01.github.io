@@ -4,8 +4,9 @@ import { CARD_HEIGHT, CARD_WIDTH, CLIP_ABOVE_CARD } from './constants';
 import { DARK_PURPLE, INK, PAPER, PAPER_LINE } from './colors';
 import { drawBlankCard } from './card-shape';
 import { getDitherOrder } from './dither';
+import { drawAddress } from './links';
 import { createSurface, fillBox } from './pixel-art';
-import { BIG_FONT, drawText, SMALL_FONT, TEXT_FONT } from './pixel-font';
+import { BIG_FONT, drawText, TEXT_FONT } from './pixel-font';
 
 const HEADER_HEIGHT = 25;
 const CARD_MIDDLE = CARD_WIDTH / 2;
@@ -38,6 +39,8 @@ const BARCODE_WIDEST_GAP = 2;
 /** The front of the card, with him in the photo. */
 export interface Front {
   canvas: HTMLCanvasElement;
+  /** Goes up every time the front looks different. */
+  getVersion(): number;
   /** Moves his animation on. `eyes` is one of EYES. */
   update(seconds: number, eyes: number): void;
 }
@@ -49,6 +52,7 @@ export function createFront(character: HTMLImageElement): Front {
   context.imageSmoothingEnabled = false;
   let idleTimeMs = 0;
   let shownIndex: number | null = null;
+  let version = 0;
 
   // The character on the stage idles the same way
   function update(seconds: number, eyes: number) {
@@ -58,6 +62,7 @@ export function createFront(character: HTMLImageElement): Front {
       return;
     }
     shownIndex = index;
+    version++;
 
     // Copy the card, then put this drawing of him in the photo
     context.drawImage(card, 0, 0);
@@ -75,7 +80,7 @@ export function createFront(character: HTMLImageElement): Front {
   }
 
   update(0, EYES.normal);
-  return { canvas, update };
+  return { canvas, getVersion: () => version, update };
 }
 
 // Everything on the front that doesn't move
@@ -111,16 +116,9 @@ function createFrontCard(): HTMLCanvasElement {
     isCentered: true,
   });
 
-  // The barcode, with his username under it
+  // The barcode, with the address of his GitHub page under it
   drawBarcode(context);
-  drawText(context, {
-    font: SMALL_FONT,
-    text: 'scottlam01',
-    x: CARD_MIDDLE,
-    y: 132,
-    color: INK,
-    isCentered: true,
-  });
+  drawAddress(context);
 
   return canvas;
 }

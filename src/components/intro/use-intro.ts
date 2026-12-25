@@ -9,6 +9,7 @@ import {
 import type { RefObject } from 'react';
 import gsap from 'gsap';
 import type { Scene } from '../../scene/create-scene';
+import { scrollPage } from '../../scroll/smooth-scroll';
 import { hasClickedEntrance, isIntroDone, markIntroSeen, setIntroState } from './intro-visit';
 
 // "Click to Start" lights up fully for a moment before the countdown, in seconds
@@ -159,13 +160,13 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions): Int
     if (countdownRef.current) {
       return;
     }
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scrollPage(0, 'instant');
     setStartedStep('starting');
     playCountdown(LIT_DURATION);
   }, [playCountdown]);
 
   const replay = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scrollPage(0, 'instant');
     scene?.hide();
     setCountdownNumber(COUNTDOWN_START);
     setStartedStep('countdown');

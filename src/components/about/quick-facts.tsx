@@ -7,11 +7,11 @@ import type { QuickFact } from '../../content/site';
 
 // The row reaches past the text on both sides, so that the text lines up with the heading
 const ROW_CLASS =
-  'fact-row relative isolate -mx-4 rounded-[12px] border border-transparent transition ' +
-  'duration-200 data-[open=true]:border-gold/45';
+  'fact-row relative isolate -mx-2 rounded-[12px] border border-transparent transition ' +
+  'duration-200 md:-mx-4 data-[open=true]:border-gold/45';
 const BUTTON_CLASS =
-  'grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 rounded-[12px] p-4 ' +
-  'text-left';
+  'grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 rounded-[12px] px-2 ' +
+  'py-4 text-left md:px-4';
 
 export interface QuickFactsProps {
   facts: QuickFact[];
@@ -50,12 +50,10 @@ export function QuickFacts({ facts }: QuickFactsProps): ReactNode {
     }
   };
 
-  // On large screens the list keeps room for an open row, so that the page below doesn't move
   return (
-    <ul onPointerLeave={handleLeave} className="mt-3 lg:min-h-[480px]">
+    <ul onPointerLeave={handleLeave} className="mt-3">
       {facts.map(({ label, value, detail }) => {
         const isOpen = openLabel === label;
-        const isDimmed = openLabel !== null && !isOpen;
         const detailId = `fact-${label.toLowerCase().replaceAll(' ', '-')}`;
         return (
           <li
@@ -65,7 +63,7 @@ export function QuickFacts({ facts }: QuickFactsProps): ReactNode {
               handleEnter(event, label);
             }}
             onPointerMove={moveLight}
-            className={`${ROW_CLASS} ${isDimmed ? 'opacity-50' : ''}`}
+            className={ROW_CLASS}
           >
             <button
               type="button"
@@ -94,7 +92,7 @@ export function QuickFacts({ facts }: QuickFactsProps): ReactNode {
             {/* Opens by growing from no height to its own height */}
             <div id={detailId} className="fact-detail" inert={!isOpen}>
               <div className="overflow-hidden">
-                <p className="px-4 pb-4 leading-[1.55]">{detail}</p>
+                <p className="px-2 pb-4 leading-[1.55] md:px-4">{detail}</p>
               </div>
             </div>
           </li>

@@ -11,7 +11,7 @@ export function Skills(): ReactNode {
   return (
     <section
       id="skills"
-      className="mx-auto max-w-[1440px] scroll-mt-4 px-5 py-16 md:px-8 md:py-24"
+      className="skills-over-sky mx-auto max-w-[1440px] scroll-mt-4 px-5 py-16 md:px-8 md:py-24"
     >
       <h2 className="text-[32px] leading-tight font-medium tracking-[-0.02em] md:text-[44px]">
         What I work with

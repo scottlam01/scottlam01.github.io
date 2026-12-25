@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Badge } from '../../badge/create-badge';
 import { createBadge } from '../../badge/create-badge';
+import { profile } from '../../content/site';
 
 // What a screen reader says for each side, because the badge itself is only a drawing
 const SIDE_DESCRIPTIONS = {
-  front: 'Front of the ID badge: Scott Lam, full-stack developer.',
+  front:
+    'Front of the ID badge: Scott Lam, full-stack developer, and the address ' +
+    'github.com/scottlam01.',
   back:
     'Back of the ID badge: full-stack developer, computer science graduate, ' +
     'and a code to scan for github.com/scottlam01.',
@@ -42,7 +45,11 @@ export function IdBadge({ className }: IdBadgeProps): ReactNode {
     let newBadge: Badge | null = null;
 
     // Loads asynchronously: the badge may arrive after this component is gone
-    createBadge({ container: containerRef.current, onSideChange: setSide }).then(
+    createBadge({
+      container: containerRef.current,
+      linkUrl: profile.github,
+      onSideChange: setSide,
+    }).then(
       (loadedBadge) => {
         if (isUnmounted) {
           loadedBadge.destroy();

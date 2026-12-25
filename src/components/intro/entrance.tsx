@@ -4,8 +4,13 @@ import { useEffect, useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import gsap from 'gsap';
 
-const START_LABEL = 'Click to Start';
-const LETTERS = START_LABEL.split('');
+// Phones and tablets say "Tap" instead of "Click". The page carries both words, and globals.css
+// hides one, so that the right one is there from the first moment.
+const LETTERS = [
+  ...splitWord('Click', 'entrance-click'),
+  ...splitWord('Tap', 'entrance-tap'),
+  ...splitWord(' to Start', ''),
+];
 
 // The light: its size in pixels, larger while it follows the visitor, and how quickly it
 // catches up, as a share of the distance for each 60th of a second
@@ -38,6 +43,10 @@ export interface EntranceProps {
   onStart: () => void;
 }
 
+function splitWord(word: string, className: string) {
+  return word.split('').map((letter) => ({ letter, className }));
+}
+
 // Where the light heads next when nobody points at the screen, in percent of the screen.
 // Two slow waves on each axis make loops that never quite repeat.
 function getRoamingTarget(time: number, phases: number[]) {
@@ -52,7 +61,10 @@ function getCatchUp(speed: number) {
   return 1 - (1 - speed) ** gsap.ticker.deltaRatio(60);
 }
 
-/** The start button: "Click to Start" in the dark, lit by a light that follows the pointer. */
+/**
+ * The start button: "Click to Start" or "Tap to Start" in the dark, lit by a light that follows
+ * the pointer.
+ */
 export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dimWordsRef = useRef<HTMLSpanElement>(null);
@@ -159,8 +171,8 @@ export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
     }
   };
 
-  const letterSpans = LETTERS.map((letter, i) => (
-    <span key={i} className="inline-block">
+  const letterSpans = LETTERS.map(({ letter, className }, i) => (
+    <span key={i} className={`inline-block ${className}`}>
       {letter}
     </span>
   ));
@@ -183,7 +195,10 @@ export function Entrance({ isLit, onStart }: EntranceProps): ReactNode {
         onPointerUp={handlePointerUp}
       >
         {/* One plain copy for screen readers, because the visible words are split into letters */}
-        <span className="sr-only">{START_LABEL}</span>
+        <span className="sr-only">
+          <span className="entrance-click">Click</span>
+          <span className="entrance-tap">Tap</span> to Start
+        </span>
         <span ref={glowRef} aria-hidden="true" className="entrance-glow" />
         <span ref={dimWordsRef} aria-hidden="true" className="entrance-words text-gold-950">
           {letterSpans}

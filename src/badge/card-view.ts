@@ -14,8 +14,9 @@ import {
 import type { Front } from './front';
 import type { GoldShine } from './gold-shine';
 import type { LanyardArt } from './lanyard';
+import { drawAddressLight, getCardPlace } from './links';
 import { limit } from './math';
-import type { BadgePose } from './motion';
+import type { BadgePose, BadgeSide } from './motion';
 import type { Surface } from './pixel-art';
 import {
   createDarkCopy,
@@ -25,6 +26,7 @@ import {
   LAYER_STYLE,
   resizeCanvas,
 } from './pixel-art';
+import type { Point } from './swing';
 
 // How far in front of the middle of the card each sheet is, in art pixels. The sheets in the
 // middle give the card and the clip their thickness.
@@ -32,6 +34,7 @@ const CARD_FRONT_DEPTH = CARD_THICKNESS / 2;
 const CARD_EDGE_DEPTHS = [-0.6 * CARD_FRONT_DEPTH, 0, 0.6 * CARD_FRONT_DEPTH];
 const CLIP_FRONT_DEPTH = 2.2;
 const CLIP_EDGE_DEPTHS = [-1.5, -0.5, 0.5, 1.5];
+const LINK_SHINE = 0.3;
 const CARD_EDGE_DARKNESS = 0.45;
 const CLIP_EDGE_DARKNESS = 0.5;
 
@@ -53,6 +56,9 @@ const LAMP_STOPS: GradientStops = [
 
 // The card gets darker when it turns away from the visitor
 const DARKEST_SHADE = 0.5;
+
+// The shade changes in steps of this much, too small to see, so that the card is drawn less often
+const SHADE_STEP = 1 / 96;
 
 // The bright band on the clip
 const CLIP_SHINE_COLOR = 'rgba(255, 240, 200, 0.3)';
@@ -129,55 +135,76 @@ export function createCardView(options: CardViewOptions): CardView {
   const clipEdgeArt = createDarkCopy(lanyardArt.clipCore, CLIP_EDGE_DARKNESS);
 
   // What is on the canvases now, so that nothing is drawn again while it looks the same
+  let drawnFace = '';
   let drawnLamp = '';
   let drawnGlints = -1;
+  let faceRatio = 0;
   const drawnClipShine = { front: NaN, back: NaN };
+
+  // The faces get more pixels while the card is close, so that they stay sharp
+  function sizeFaces({ scale, pixelRatio }: BadgeSize, zoom: number) {
+    const ratio = zoom > 1 ? (pixelRatio * (scale + 1)) / scale : pixelRatio;
+    if (ratio !== faceRatio) {
+      faceRatio = ratio;
+      drawnFace = '';
+      for (const { canvas } of [cardFaces.front, cardFaces.back]) {
+        resizeCanvas(canvas, CARD_WIDTH * scale, CARD_HEIGHT * scale, ratio);
+      }
+    }
+  }
 
   function drawFace(size: BadgeSize, pose: BadgePose) {
     const { context } = face;
     const art = pose.side === 'front' ? front.canvas : backArt;
 
+    // How much it turns away or nods forward. The angle is the same for both sides.
+    const angle = Math.atan(Math.tan(pose.yaw + pose.turn * Math.PI));
+    const fullShade = 0.62 * (1 - Math.cos(angle)) + Math.max(0, pose.pitch) * 0.45;
+    const shade = Math.round(Math.min(DARKEST_SHADE, fullShade) / SHADE_STEP) * SHADE_STEP;
+    const lampPlace = getLampPlace(size, pose, angle);
+
+    // A card that only sways looks the same for many frames, and the browser just moves it
+    const key = [
+      pose.side,
+      pose.side === 'front' ? front.getVersion() : 0,
+      shine.getLightVersion(),
+      shade,
+      lampPlace.x,
+      lampPlace.y,
+      pose.link,
+    ].join(' ');
+    if (key === drawnFace) {
+      return;
+    }
+    drawnFace = key;
+
     // The card's own drawing with the gold shine on it
     context.globalCompositeOperation = 'source-over';
     context.clearRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
     context.drawImage(art, 0, 0);
+    // The shine is weaker over a link, so that the code is easy to scan
+    context.globalAlpha = pose.link ? LINK_SHINE : 1;
     context.drawImage(shine.light, 0, 0);
+    context.globalAlpha = 1;
+    if (pose.link === pose.side) {
+      drawAddressLight(context);
+    }
 
-    // Darken it when it turns away or nods forward. The angle is the same for both sides.
-    const angle = Math.atan(Math.tan(pose.yaw + pose.turn * Math.PI));
-    const shade = 0.62 * (1 - Math.cos(angle)) + Math.max(0, pose.pitch) * 0.45;
+    // Darken it
     context.globalCompositeOperation = 'source-atop';
-    const shadeColor = getShadowColor(Math.min(DARKEST_SHADE, shade));
-    fillBox(context, 0, 0, CARD_WIDTH, CARD_HEIGHT, shadeColor);
+    fillBox(context, 0, 0, CARD_WIDTH, CARD_HEIGHT, getShadowColor(shade));
 
     // Add the lamp light, which brightens what is under it
-    drawLamp(art, size, pose, angle);
+    drawLamp(art, pose.side, lampPlace);
     context.globalCompositeOperation = 'screen';
     context.drawImage(lamp.canvas, 0, 0);
 
     fillWithArt(cardFaces[pose.side], face.canvas);
   }
 
-  function drawLamp(
-    art: HTMLCanvasElement,
-    size: BadgeSize,
-    pose: BadgePose,
-    angle: number,
-  ) {
+  function drawLamp(art: HTMLCanvasElement, side: BadgeSide, { x, y }: Point) {
     const { context } = lamp;
-
-    // The light slides over the card as it turns, nods, swings and moves
-    const turn = limit(angle, -WIDEST_LAMP_ANGLE, WIDEST_LAMP_ANGLE);
-    const moved = (pose.x - size.middleX) / size.scale;
-    const x = Math.round(
-      CARD_WIDTH / 2 + LAMP_LEFT - Math.tan(turn) * LAMP_SLIDE - moved * LAMP_DRAG_SLIDE,
-    );
-    const y = Math.round(
-      LAMP_TOP - Math.tan(pose.pitch) * LAMP_SLIDE + Math.sin(pose.angle) * LAMP_SWING_SLIDE,
-    );
-
-    // The light moves in whole pixels, so it often stays where it is
-    const key = `${pose.side} ${x} ${y}`;
+    const key = `${side} ${x} ${y}`;
     if (key === drawnLamp) {
       return;
     }
@@ -236,7 +263,9 @@ export function createCardView(options: CardViewOptions): CardView {
       resizeCanvas(glints.canvas, width * scale, height * scale, pixelRatio);
 
       // A new size wipes the canvases, so everything has to be drawn again
+      drawnFace = '';
       drawnGlints = -1;
+      faceRatio = pixelRatio;
       drawnClipShine.front = NaN;
       drawnClipShine.back = NaN;
     },
@@ -245,11 +274,17 @@ export function createCardView(options: CardViewOptions): CardView {
       // Move the card, then turn it
       const { scale } = size;
       const depth = (-CARD_THICKNESS / 2) * scale;
-      const place =
-        `translate3d(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px, ${depth}px) ` +
-        `rotateZ(${-pose.angle}rad) rotateX(${-pose.pitch}rad)`;
+      const place = getCardPlace(pose, scale, depth);
       card.style.transform = `${place} rotateY(${pose.yaw + pose.turn * Math.PI}rad)`;
 
+      // The browser has less to put together when it leaves out what can't be seen
+      show(cardFaces.front, pose.side === 'front');
+      show(cardFaces.back, pose.side === 'back');
+      show(clipFaces.front, pose.side === 'front');
+      show(clipFaces.back, pose.side === 'back');
+      show(glints, shine.hasGlints());
+
+      sizeFaces(size, pose.zoom);
       drawFace(size, pose);
       drawClip(pose);
 
@@ -263,6 +298,24 @@ export function createCardView(options: CardViewOptions): CardView {
         fillWithArt(glints, shine.glints);
       }
     },
+  };
+}
+
+function show({ canvas }: Surface, isShown: boolean) {
+  canvas.style.visibility = isShown ? 'visible' : 'hidden';
+}
+
+// The light slides over the card as it turns, nods, swings and moves, in whole pixels
+function getLampPlace(size: BadgeSize, pose: BadgePose, angle: number): Point {
+  const turn = limit(angle, -WIDEST_LAMP_ANGLE, WIDEST_LAMP_ANGLE);
+  const moved = (pose.x - size.middleX) / size.scale;
+  return {
+    x: Math.round(
+      CARD_WIDTH / 2 + LAMP_LEFT - Math.tan(turn) * LAMP_SLIDE - moved * LAMP_DRAG_SLIDE,
+    ),
+    y: Math.round(
+      LAMP_TOP - Math.tan(pose.pitch) * LAMP_SLIDE + Math.sin(pose.angle) * LAMP_SWING_SLIDE,
+    ),
   };
 }
 

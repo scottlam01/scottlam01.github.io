@@ -28,6 +28,13 @@ const OUT_OF_VIEW = 8;
 // The strap fades in from the dark over this many art pixels at the top
 const FADE_LENGTH = 40;
 
+// The canvas is only this many art pixels wide while the strap hangs down, because a large one
+// costs time in every frame. A thrown strap gets the whole container.
+const HANGING_WIDTH = 72;
+
+// The strap's half width, with room for the space between its two halves
+const STRAP_REACH = 20;
+
 // Which way each half of the strap goes, and its own twist in radians
 const FAR_HALF = { direction: 1, ownTwist: -0.22 };
 const NEAR_HALF = { direction: -1, ownTwist: 0.16 };
@@ -39,12 +46,14 @@ export interface StrapView {
   draw(swing: Swing, pose: BadgePose): void;
 }
 
-/** Draws the strap on a canvas that covers the whole container. */
+/** Draws the strap on a canvas over the container. */
 export function createStrapView(art: LanyardArt): StrapView {
   const { canvas, context } = createSurface(1, 1);
   canvas.style.cssText = LAYER_STYLE;
   let fade: CanvasGradient | null = null;
   let fadeHeight = 0;
+  let left = 0;
+  let isWide = false;
 
   function drawHalf(
     strap: HTMLCanvasElement,
@@ -79,7 +88,7 @@ export function createStrapView(art: LanyardArt): StrapView {
         spot.directionX * width,
         -spot.directionX * height,
         -spot.directionY * height,
-        x * pixelRatio,
+        (x - left) * pixelRatio,
         y * pixelRatio,
       );
       context.drawImage(
@@ -108,11 +117,19 @@ export function createStrapView(art: LanyardArt): StrapView {
     context.globalCompositeOperation = 'source-over';
   }
 
+  function setWidth(size: BadgeSize, shouldBeWide: boolean) {
+    isWide = shouldBeWide;
+    const width = isWide ? size.width : Math.min(size.width, HANGING_WIDTH * size.scale);
+    left = Math.round(size.middleX - width / 2);
+    resizeCanvas(canvas, width, size.height, size.pixelRatio);
+    canvas.style.left = `${left}px`;
+  }
+
   return {
     canvas,
 
     resize(size) {
-      resizeCanvas(canvas, size.width, size.height, size.pixelRatio);
+      setWidth(size, false);
 
       // Fades from solid at the top to nothing, because it takes the strap away
       fadeHeight = FADE_LENGTH * size.scale * size.pixelRatio;
@@ -122,13 +139,21 @@ export function createStrapView(art: LanyardArt): StrapView {
     },
 
     draw(swing, pose) {
+      const line = getStrapLine(swing);
+      // It gets narrow again a little later than it got wide, so that it doesn't keep switching
+      const room = (HANGING_WIDTH / 2 - STRAP_REACH) * swing.size.scale;
+      const reach = isWide ? room / 2 : room;
+      const isFar = line.some(({ x }) => Math.abs(x - swing.size.middleX) > reach);
+      if (isFar !== isWide) {
+        setWidth(swing.size, isFar);
+      }
+
       // Start with an empty canvas. A new size turns the smoothing back on, so turn it off here.
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.imageSmoothingEnabled = false;
 
       // The far half goes behind the near one
-      const line = getStrapLine(swing);
       const twist = pose.yaw * YAW_TWIST + FLIP_TWIST * Math.sin(pose.turn * Math.PI);
       drawHalf(art.farStrap, line, FAR_HALF, twist, swing.size);
       drawHalf(art.nearStrap, line, NEAR_HALF, twist, swing.size);

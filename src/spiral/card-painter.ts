@@ -1,7 +1,9 @@
+import { createProgram } from './program';
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
 import {
   CARD_ANGLE,
   CARD_ASPECT,
+  CORNER,
   EYE_DISTANCE,
   FRONT_TILT,
   LEAN,
@@ -14,9 +16,13 @@ import {
 // Each card is this many flat slices, which is enough to look round
 const SLICES = 20;
 
-// The pictures are copied to this size first, so that every card has the same shape
+// The pictures are copied in the shape of a card first. Sharp screens get the wider copy.
 const PICTURE_WIDTH = 1200;
-const PICTURE_HEIGHT = 675;
+const SHARP_PICTURE_WIDTH = 1920;
+const PICTURE_ASPECT = 16 / 9;
+
+// The room for the shadow around a card, in card heights. It is the same in shaders.ts.
+const SHADOW_ROOM = 0.2;
 
 /** Where the front card goes on the canvas, in canvas pixels. */
 export interface FrontCard {
@@ -49,7 +55,7 @@ export function createCardPainter(
     return null;
   }
 
-  const program = createProgram(gl);
+  const program = createProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER);
   gl.useProgram(program);
   const slices = createSlices(gl, program);
   const textures = Array.from({ length: pictureCount }, (): WebGLTexture | null => null);
@@ -69,6 +75,8 @@ export function createCardPainter(
   gl.uniform1f(findUniform('frontTilt'), FRONT_TILT);
   gl.uniform1f(findUniform('lean'), LEAN);
   gl.uniform1f(findUniform('aspect'), CARD_ASPECT);
+  gl.uniform1f(findUniform('roundness'), CORNER);
+  gl.uniform2f(findUniform('room'), SHADOW_ROOM / CARD_ASPECT, SHADOW_ROOM);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -124,30 +132,6 @@ function getCardsFromBack(
   return cards.sort((a, b) => Math.cos(a.place * STEP_ANGLE) - Math.cos(b.place * STEP_ANGLE));
 }
 
-function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
-  const program = gl.createProgram();
-  const sources = [
-    { type: gl.VERTEX_SHADER, source: VERTEX_SHADER },
-    { type: gl.FRAGMENT_SHADER, source: FRAGMENT_SHADER },
-  ];
-  for (const { type, source } of sources) {
-    const shader = gl.createShader(type);
-    if (!shader) {
-      throw new Error('Failed to create a shader for the projects.');
-    }
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    // The program keeps the shader for as long as it needs it
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(`Failed to link the shaders of the projects: ${gl.getProgramInfoLog(program)}`);
-  }
-  return program;
-}
-
 // One flat card in slices, with 0 to 1 across and down. The shader bends it.
 function createSlices(gl: WebGL2RenderingContext, program: WebGLProgram): WebGLBuffer {
   const corners: number[] = [];
@@ -166,8 +150,8 @@ function createSlices(gl: WebGL2RenderingContext, program: WebGLProgram): WebGLB
 function createPicture(gl: WebGL2RenderingContext, image: HTMLImageElement): WebGLTexture {
   // Copy the picture in the shape of a card
   const copy = document.createElement('canvas');
-  copy.width = PICTURE_WIDTH;
-  copy.height = PICTURE_HEIGHT;
+  copy.width = window.devicePixelRatio > 1 ? SHARP_PICTURE_WIDTH : PICTURE_WIDTH;
+  copy.height = Math.round(copy.width / PICTURE_ASPECT);
   const context = copy.getContext('2d');
   if (!context) {
     throw new Error('Failed to copy a project picture, because there is no 2D canvas.');
@@ -188,18 +172,20 @@ function createPicture(gl: WebGL2RenderingContext, image: HTMLImageElement): Web
 
 // Draws the picture the way the page shows it. object-fit decides if it fills the card or fits in.
 function drawInCard(context: CanvasRenderingContext2D, image: HTMLImageElement) {
+  const { width: cardWidth, height: cardHeight } = context.canvas;
   const { objectFit, backgroundColor } = getComputedStyle(image);
-  const scaleX = PICTURE_WIDTH / image.naturalWidth;
-  const scaleY = PICTURE_HEIGHT / image.naturalHeight;
+  const scaleX = cardWidth / image.naturalWidth;
+  const scaleY = cardHeight / image.naturalHeight;
   const isWhole = objectFit === 'contain';
   const scale = isWhole ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
   const width = image.naturalWidth * scale;
   const height = image.naturalHeight * scale;
 
   context.fillStyle = backgroundColor;
-  context.fillRect(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT);
+  context.imageSmoothingQuality = 'high';
+  context.fillRect(0, 0, cardWidth, cardHeight);
   // A cropped screenshot keeps its top left corner, where most sites have their name
-  const left = isWhole ? (PICTURE_WIDTH - width) / 2 : 0;
-  const top = isWhole ? (PICTURE_HEIGHT - height) / 2 : 0;
+  const left = isWhole ? (cardWidth - width) / 2 : 0;
+  const top = isWhole ? (cardHeight - height) / 2 : 0;
   context.drawImage(image, left, top, width, height);
 }

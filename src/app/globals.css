@@ -253,10 +253,20 @@ html:not([data-intro='done']) .hero-letter {
 .fact-row::after {
   content: '';
   position: absolute;
-  inset: auto 16px -1px;
+  inset: auto 8px -1px;
   height: 1px;
   background: var(--color-line);
   transition: opacity 200ms ease;
+}
+
+@media (width >= 768px) {
+  .fact-row::after {
+    inset-inline: 16px;
+  }
+}
+
+.fact-row:last-child::after {
+  content: none;
 }
 
 .fact-row[data-open='true']::before {
@@ -282,9 +292,9 @@ html:not([data-intro='done']) .hero-letter {
 }
 
 /* ---------- Skills behind the About section ----------
-   skill-rows.tsx draws the skills and sets the strip values. The box reaches a little past the
-   section, to fill the gap above the projects. */
-.skill-rows {
+   floating-skills.tsx draws and moves them. The box reaches a little past the section, to fill the
+   gap above the projects. */
+.floating-skills {
   position: absolute;
   inset: 0 0 -56px;
   z-index: -1;
@@ -293,45 +303,197 @@ html:not([data-intro='done']) .hero-letter {
   pointer-events: none;
 }
 
-/* One strip wider than the screen, so that it can drift by a whole strip before it starts over */
-.skill-row {
-  position: absolute;
-  left: 0;
-  width: calc(100% + var(--strip-width, 0px));
-  height: var(--strip-height, 0);
-  background: var(--strip, none) repeat-x;
-  opacity: 0.2;
+/* ---------- Text on the sky ----------
+   tilt-panel.tsx turns each text towards the mouse. The words are brighter than usual and have a
+   soft dark edge, so that they stay readable without a background. */
+.tilt-panel {
+  --color-ink-soft: #d3ccdd;
+  text-shadow:
+    0 0 2px var(--color-black),
+    0 1px 10px var(--color-black);
 }
 
-.skill-light {
-  position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0;
+@media (hover: hover) {
+  .tilt-room {
+    perspective: 1100px;
+  }
+
+  .tilt-panel {
+    will-change: transform;
+  }
 }
 
-.skill-twinkle {
-  position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0.7;
-}
-
-/* A soft dark patch under text, so that the skills behind it stay faint. The soft edge is a
-   shadow, because a blur filter would have to be worked out again while the skills move. */
-.skill-shade {
+/* ---------- Sky behind the page, from the About section to the skills ----------
+   sky-area.tsx draws it on one canvas, which stays on the screen while the sections scroll by. */
+.sky-area {
   position: relative;
   isolation: isolate;
+  /* Some parts are as wide as the screen, which includes the scrollbar */
+  overflow-x: clip;
 }
 
-.skill-shade::before {
-  --shade-color: color-mix(in srgb, var(--color-black) 72%, transparent);
+/* The soft light shows where WebGL is missing */
+.sky-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    60% 40% at 65% 45%,
+    color-mix(in srgb, var(--color-purple) 22%, transparent),
+    transparent
+  );
+}
+
+/* Fades the sky into the sections above and below */
+.sky-backdrop::after {
   content: '';
   position: absolute;
-  inset: var(--shade-top, 0) 0 var(--shade-bottom, 0);
+  inset: 0;
+  background: linear-gradient(
+    var(--color-black),
+    transparent 140px,
+    transparent calc(100% - 180px),
+    var(--color-black)
+  );
+}
+
+/* Hidden until its pictures have loaded */
+.sky-canvas {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100svh;
+  opacity: 0;
+  transition: opacity 600ms ease-out;
+}
+
+.sky-canvas[data-ready='true'] {
+  opacity: 1;
+}
+
+/* Keeps the sky dark behind the skills, as dark as the projects end */
+.skills-over-sky {
+  position: relative;
+}
+
+.skills-over-sky::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
   z-index: -1;
-  background: var(--shade-color);
-  box-shadow: 0 0 28px 14px var(--shade-color);
+  width: 100vw;
+  background: color-mix(in srgb, var(--color-black) 62%, transparent);
+  transform: translateX(-50%);
+}
+
+/* Here the words of the projects have a shade on the left side only. It goes on down behind the
+   skills, and a second shade slowly darkens the rest, so that no edge shows between them. */
+@media (width >= 1024px) {
+  .skills-over-sky::before,
+  .skills-over-sky::after {
+    --page-edge: max(0px, (100vw - 1440px) / 2);
+  }
+
+  /* The same shade as .projects-stage::before */
+  .skills-over-sky::before {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-black) 60%, transparent) calc(var(--page-edge) + 410px),
+      transparent calc(var(--page-edge) + 660px)
+    );
+  }
+
+  /* Fills up what the first shade leaves out, to 60% everywhere. It starts above the skills, but
+     low enough to leave the galaxy bright. */
+  .skills-over-sky::after {
+    --rise: 16svh;
+    content: '';
+    position: absolute;
+    inset-block: calc(-1 * var(--rise)) 0;
+    left: 50%;
+    z-index: -1;
+    width: 100vw;
+    background: linear-gradient(
+      90deg,
+      transparent calc(var(--page-edge) + 410px),
+      color-mix(in srgb, var(--color-black) 27%, transparent) calc(var(--page-edge) + 472px),
+      color-mix(in srgb, var(--color-black) 43%, transparent) calc(var(--page-edge) + 535px),
+      color-mix(in srgb, var(--color-black) 53%, transparent) calc(var(--page-edge) + 597px),
+      color-mix(in srgb, var(--color-black) 60%, transparent) calc(var(--page-edge) + 660px)
+    );
+    mask-image: linear-gradient(
+      transparent,
+      rgb(0 0 0 / 0.1) calc(var(--rise) * 0.25),
+      rgb(0 0 0 / 0.32) calc(var(--rise) * 0.5),
+      rgb(0 0 0 / 0.6) calc(var(--rise) * 0.75),
+      rgb(0 0 0 / 0.84) var(--rise),
+      #000 calc(var(--rise) + 96px)
+    );
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+}
+
+/* ---------- Sky behind the About section ----------
+   The sky is darker behind the words */
+.about-over-sky::before {
+  --dark: var(--color-black);
+  --shade: color-mix(in srgb, var(--dark) 80%, transparent);
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(var(--dark), transparent 26%), var(--shade);
+  mask-image: linear-gradient(#000 92%, transparent);
+  pointer-events: none;
+}
+
+/* Only darker behind the words at both sides, so that the sky stays bright behind the badge */
+@media (width >= 1024px) {
+  .about-over-sky::before {
+    --shade: color-mix(in srgb, var(--dark) 66%, transparent);
+    background:
+      linear-gradient(var(--dark), transparent 26%),
+      linear-gradient(
+        90deg,
+        var(--shade) calc(50% - 330px),
+        transparent calc(50% - 90px),
+        transparent calc(50% + 90px),
+        var(--shade) calc(50% + 330px)
+      );
+    mask-image: linear-gradient(#000 66%, transparent);
+  }
+}
+
+/* The same shade as .projects-stage::before. It comes in slowly here, so that no edge shows where
+   the projects begin. */
+@media (width >= 1024px) {
+  .about-over-sky::after {
+    --page-edge: max(0px, (100vw - 1440px) / 2);
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: -2;
+    width: 100vw;
+    height: 360px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-black) 60%, transparent) calc(var(--page-edge) + 410px),
+      transparent calc(var(--page-edge) + 660px)
+    );
+    mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.3) 35%, rgb(0 0 0 / 0.75) 70%, #000);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+}
+
+.floating-skill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform, opacity;
 }
 
 /* ---------- Projects ----------
@@ -351,78 +513,24 @@ html:not([data-intro='done']) .hero-letter {
   height: 100svh;
   max-width: 1440px;
   margin-inline: auto;
-  padding: 32px 20px 20px;
+  padding: 32px 20px 32px;
   /* Keeps the backdrop behind the cards, but in front of the page */
   isolation: isolate;
 }
 
-/* The background fills the screen, and shows a part of the taller scenery */
-.projects-backdrop {
-  --progress: 0;
+/* Keeps the sky dark behind the words */
+.projects-stage::before {
+  content: '';
   position: absolute;
   inset-block: 0;
   left: 50%;
   z-index: -1;
   width: 100vw;
-  overflow: hidden;
-  transform: translateX(-50%);
-}
-
-/* Fades the background into the sections above and below */
-.projects-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
   background: linear-gradient(
-    var(--color-black),
-    transparent 16%,
-    transparent 84%,
-    var(--color-black)
+    transparent 52%,
+    color-mix(in srgb, var(--color-black) 62%, transparent) 72%
   );
-}
-
-/* The scenery is 2.2 screens tall. It starts at its bottom with the first project and ends at its
-   top with the last, and moves slower than the dust, so that it looks farther away.
-   These soft lights hold the place of a picture. */
-.projects-scenery {
-  position: absolute;
-  inset: auto 0 0;
-  height: 220%;
-  background:
-    radial-gradient(60% 24% at 72% 14%, rgb(229 181 68 / 0.16), transparent),
-    radial-gradient(50% 26% at 30% 50%, rgb(139 92 246 / 0.16), transparent),
-    radial-gradient(70% 22% at 65% 90%, rgb(59 36 112 / 0.45), transparent),
-    var(--color-black);
-  /* 54.5% of its height is the 1.2 screens that don't fit */
-  transform: translateY(calc(var(--progress) * 54.5%));
-  will-change: transform;
-}
-
-/* Specks of dust in front of the scenery, away from the text of the project. They fall past three
-   times as fast, which shows how far you climb. */
-.projects-dust {
-  position: absolute;
-  inset: 0 0 42%;
-  overflow: hidden;
-}
-
-/* The pattern repeats every 640px, so this only ever moves by one repeat */
-.projects-dust::before {
-  content: '';
-  position: absolute;
-  inset: -640px 0 0;
-  background:
-    radial-gradient(circle at 12% 18%, rgb(201 179 255 / 0.7) 1px, transparent 2px),
-    radial-gradient(circle at 68% 9%, rgb(243 238 227 / 0.6) 1px, transparent 2px),
-    radial-gradient(circle at 41% 37%, rgb(201 179 255 / 0.5) 2px, transparent 3px),
-    radial-gradient(circle at 88% 46%, rgb(201 179 255 / 0.7) 1px, transparent 2px),
-    radial-gradient(circle at 24% 63%, rgb(243 238 227 / 0.5) 1px, transparent 2px),
-    radial-gradient(circle at 57% 72%, rgb(201 179 255 / 0.65) 1px, transparent 2px),
-    radial-gradient(circle at 79% 91%, rgb(201 179 255 / 0.45) 2px, transparent 3px),
-    radial-gradient(circle at 6% 88%, rgb(243 238 227 / 0.6) 1px, transparent 2px);
-  background-size: 440px 640px;
-  transform: translateY(mod(calc(var(--progress) * 360svh), 640px));
-  will-change: transform;
+  transform: translateX(-50%);
 }
 
 .projects-heading {
@@ -455,11 +563,63 @@ html:not([data-intro='done']) .hero-letter {
   -webkit-tap-highlight-color: transparent;
 }
 
-.projects-front {
+/* The place of the front card, and of the character above it */
+.projects-place {
   position: relative;
   width: min(66vw, 480px, 40svh);
   aspect-ratio: 16 / 9;
   pointer-events: none;
+}
+
+/* He floats in the middle of the staircase, and the spiral cuts out the cards that pass in front of
+   him. His sheet has 6 by 6 drawings, and each of its pixels covers a whole number on the page. */
+.projects-character {
+  --pixel: 2px;
+  --drawing-width: calc(84 * var(--pixel));
+  --drawing-height: calc(54 * var(--pixel));
+  position: absolute;
+  bottom: calc(100% + 16px);
+  /* A little to the right, away from the next card */
+  left: calc(50% - var(--drawing-width) / 2 + 8px);
+  width: var(--drawing-width);
+  height: var(--drawing-height);
+  background: url('/sprites/character/float.webp') 0 0 / 600% 600%;
+  image-rendering: pixelated;
+  animation:
+    character-column 0.72s steps(6) infinite,
+    character-row 4.32s steps(6) infinite;
+}
+
+.projects-character[data-moving='false'] {
+  animation-play-state: paused;
+}
+
+/* Once the sky has loaded, lit-character.ts draws him in it, with its light on him */
+.projects-character[data-lit='true'] {
+  background: none;
+  animation: none;
+}
+
+.projects-character canvas {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes character-column {
+  to {
+    background-position-x: calc(-6 * var(--drawing-width));
+  }
+}
+
+@keyframes character-row {
+  to {
+    background-position-y: calc(-6 * var(--drawing-height));
+  }
+}
+
+.projects-front {
+  position: absolute;
+  inset: 0;
 }
 
 .projects-front img {
@@ -509,9 +669,14 @@ html:not([data-intro='done']) .hero-letter {
     padding: 64px 32px 0;
   }
 
-  .projects-dust {
-    /* Starts to the right of the text column */
-    inset: 0 0 0 calc(max(0px, (100vw - 1440px) / 2) + 430px);
+  /* The words stand on the left here */
+  .projects-stage::before {
+    --page-edge: max(0px, (100vw - 1440px) / 2);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-black) 60%, transparent) calc(var(--page-edge) + 410px),
+      transparent calc(var(--page-edge) + 660px)
+    );
   }
 
   .projects-heading {
@@ -531,8 +696,12 @@ html:not([data-intro='done']) .hero-letter {
     transform: none;
   }
 
-  .projects-front {
+  .projects-place {
     width: min(54%, 520px, 66svh);
+  }
+
+  .projects-character {
+    left: calc(50% - var(--drawing-width) / 2);
   }
 
   .projects-text {
@@ -552,8 +721,16 @@ html:not([data-intro='done']) .hero-letter {
     height: 600px;
   }
 
-  .projects-front {
+  .projects-place {
     width: min(50%, 260px);
+  }
+}
+
+/* Where there is room above the front card, the character is larger */
+@media (width >= 1024px) and (height >= 700px) {
+  .projects-character {
+    --pixel: 3px;
+    bottom: calc(100% + 24px);
   }
 }
 
@@ -594,6 +771,21 @@ html:not([data-intro='done']) .hero-letter {
 
 html[data-intro='done'] .entrance {
   display: none;
+}
+
+/* "Click to Start" with a mouse, and "Tap to Start" on touch screens and in narrow windows */
+.entrance .entrance-tap {
+  display: none;
+}
+
+@media (pointer: coarse), (width < 768px) {
+  .entrance .entrance-click {
+    display: none;
+  }
+
+  .entrance .entrance-tap {
+    display: inline-block;
+  }
 }
 
 .entrance-words {

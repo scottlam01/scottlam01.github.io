@@ -1,5 +1,6 @@
 import { smooth } from '../scene/math';
 import { CARD_HEIGHT, CARD_WIDTH } from './constants';
+import type { LinkPart } from './links';
 import { getFollowShare, limit } from './math';
 import { pushCard, stepSwing, SWAY_SECONDS } from './step-swing';
 import type { Point, Swing } from './swing';
@@ -33,6 +34,13 @@ const MOVEMENT_PITCH = 14 * RADIANS;
 const REST_YAW = 3.2 * RADIANS;
 const REST_YAW_SECONDS = SWAY_SECONDS * 1.37;
 
+// The card comes closer while the mouse is on its link. It waits this many seconds first, so that
+// a mouse that only passes by doesn't move it. A steady card is also easier to scan.
+const ZOOM_WAIT = 0.12;
+const ZOOM_RATE = 9;
+const ZOOMED_LEAN_SHARE = 0.25;
+const SMALLEST_ZOOM = 0.002;
+
 // A flip springs a bit too far and back. It also makes the badge swing.
 const FLIP_SECONDS = 1;
 const FLIP_PUSH = 260;
@@ -56,6 +64,10 @@ export interface BadgePose {
   turn: number;
   /** The side that faces the visitor. */
   side: BadgeSide;
+  /** How much larger the card is than usual. It is 1 when the card hangs at its own place. */
+  zoom: number;
+  /** The link that the mouse is on: the address on one of the sides, or the code. */
+  link: LinkPart | null;
 }
 
 // A value on its way to a goal. It starts fast and ends slowly.
@@ -68,15 +80,28 @@ interface Glide {
 /** The movement of the card on top of its swing. */
 export interface Motion {
   pose: BadgePose;
-  /** Moves the badge on. `mouse` is null when the mouse is nowhere near. */
-  update(seconds: number, mouse: Point | null): void;
+  /**
+   * Moves the badge on. `mouse` is null when the mouse is nowhere near, and `link` is the link that
+   * the mouse is on.
+   */
+  update(seconds: number, mouse: Point | null, link: LinkPart | null): void;
   /** Flips the card to the right (1) or the left (-1), and gives the side it will show. */
   flip(direction: 1 | -1): BadgeSide;
 }
 
 /** Leans, turns and flips the card on top of its swing. */
 export function createMotion(swing: Swing): Motion {
-  const pose: BadgePose = { x: 0, y: 0, angle: 0, yaw: 0, pitch: 0, turn: 0, side: 'front' };
+  const pose: BadgePose = {
+    x: 0,
+    y: 0,
+    angle: 0,
+    yaw: 0,
+    pitch: 0,
+    turn: 0,
+    side: 'front',
+    zoom: 1,
+    link: null,
+  };
   const leanX: Glide = { value: 0, start: 0, goal: 0 };
   const leanY: Glide = { value: 0, start: 0, goal: 0 };
   let leanProgress = 1;
@@ -86,6 +111,8 @@ export function createMotion(swing: Swing): Motion {
   let flipGoal = 0;
   let flipProgress = 1;
   let unusedSeconds = 0;
+  let linkSeconds = 0;
+  let zoomShare = 0;
 
   function updateLean(seconds: number, mouse: Point | null) {
     // Head for the new goal, starting from where the card is now
@@ -117,10 +144,22 @@ export function createMotion(swing: Swing): Motion {
     pose.turn = flipStart + (flipGoal - flipStart) * springOver(flipProgress);
   }
 
+  // One more whole screen pixel for each art pixel, so that the art stays crisp
+  function updateZoom(seconds: number, link: LinkPart | null) {
+    pose.link = link;
+    linkSeconds = link === pose.side ? linkSeconds + seconds : 0;
+    const goal = linkSeconds > ZOOM_WAIT ? 1 : 0;
+    zoomShare += (goal - zoomShare) * getFollowShare(ZOOM_RATE, seconds);
+    if (Math.abs(goal - zoomShare) < SMALLEST_ZOOM) {
+      zoomShare = goal;
+    }
+    pose.zoom = 1 + zoomShare / swing.size.scale;
+  }
+
   return {
     pose,
 
-    update(seconds, mouse) {
+    update(seconds, mouse, link) {
       // Swing in small fixed steps, and save what is left for the next frame
       const frameSeconds = limit(seconds, 0, LONGEST_FRAME);
       unusedSeconds += frameSeconds;
@@ -132,14 +171,17 @@ export function createMotion(swing: Swing): Motion {
       updateLean(frameSeconds, mouse);
       updateMovement(frameSeconds);
       updateFlip(frameSeconds);
+      updateZoom(frameSeconds, link);
 
       // Add it all up
       const restTurn = Math.sin((swing.clock * 2 * Math.PI) / REST_YAW_SECONDS);
       pose.x = swing.x[CLIP_POINT];
       pose.y = swing.y[CLIP_POINT];
       pose.angle = getCardAngle(swing);
-      pose.yaw = leanX.value * LEAN_ANGLE + movementX * MOVEMENT_YAW + restTurn * REST_YAW;
-      pose.pitch = leanY.value * LEAN_PITCH_ANGLE - movementY * MOVEMENT_PITCH;
+      const leanShare = 1 - zoomShare * (1 - ZOOMED_LEAN_SHARE);
+      pose.yaw =
+        leanX.value * leanShare * LEAN_ANGLE + movementX * MOVEMENT_YAW + restTurn * REST_YAW;
+      pose.pitch = leanY.value * leanShare * LEAN_PITCH_ANGLE - movementY * MOVEMENT_PITCH;
       pose.side = Math.cos(pose.turn * Math.PI + pose.yaw) >= 0 ? 'front' : 'back';
     },
 

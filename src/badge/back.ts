@@ -1,6 +1,7 @@
 import { CARD_HEIGHT, CARD_WIDTH } from './constants';
 import { INK, PAPER_LINE, PURPLE, WHITE, WINE } from './colors';
 import { drawBlankCard } from './card-shape';
+import { drawAddress } from './links';
 import { createSurface, drawPicture, fillBox } from './pixel-art';
 import { BIG_FONT, drawText, SMALL_FONT, TEXT_FONT } from './pixel-font';
 
@@ -68,14 +69,7 @@ export function createBackArt(): HTMLCanvasElement {
   drawPicture(context, POINTING_HAND, 79, 97, HAND_COLORS);
 
   // The same address in words
-  drawText(context, {
-    font: SMALL_FONT,
-    text: 'github.com/scottlam01',
-    x: CARD_WIDTH / 2,
-    y: 131,
-    color: PURPLE,
-    isCentered: true,
-  });
+  drawAddress(context);
 
   return canvas;
 }

@@ -1,11 +1,16 @@
 import { CARD_HEIGHT, CARD_WIDTH, CLIP_ABOVE_CARD } from './constants';
 import { grabCard, grabStrap, letGo, moveHand, throwCard } from './grip';
+import type { LinkPart } from './links';
+import { createCardLinks, getCardPlace } from './links';
 import type { BadgePose } from './motion';
 import type { Point, Swing } from './swing';
 import { CLIP_POINT } from './swing';
 
 // A press that moves less than this many CSS pixels is a tap
 const TAP_DISTANCE = 6;
+
+// After a tap the card stays close for this many milliseconds
+const TAP_ZOOM_TIME = 1200;
 
 // The area over the strap is wider than the strap, so that it is easy to grab
 const STRAP_AREA_WIDTH = 30;
@@ -24,6 +29,8 @@ export interface PointerInputOptions {
   /** The element that the badge fills. */
   root: HTMLElement;
   swing: Swing;
+  /** The page that the links on the card open. */
+  linkUrl: string;
   /** Runs when the card is clicked or tapped, on its right half (1) or its left half (-1). */
   onTap: (direction: 1 | -1) => void;
 }
@@ -35,15 +42,20 @@ export interface PointerInput {
   strapArea: HTMLElement;
   /** Where the mouse is in the container, or null when it is away. */
   getMouse(): Point | null;
+  /** The link that the mouse is on, or that was just tapped. */
+  getLink(): LinkPart | null;
   /** Lays the areas over the badge. */
   placeAreas(pose: BadgePose): void;
   destroy(): void;
 }
 
 /** Lets the visitor grab, throw and tap the badge with a mouse or a finger. */
-export function createPointerInput({ root, swing, onTap }: PointerInputOptions): PointerInput {
+export function createPointerInput(options: PointerInputOptions): PointerInput {
+  const { root, swing, linkUrl, onTap } = options;
   const cardArea = createArea('0 0');
   const strapArea = createArea('50% 0');
+  const links = createCardLinks(linkUrl);
+  cardArea.append(...links.elements);
 
   // Ending this removes every listener at once
   const listening = new AbortController();
@@ -53,6 +65,9 @@ export function createPointerInput({ root, swing, onTap }: PointerInputOptions):
   let heldPointerId: number | null = null;
   let pressStart: Point = { x: 0, y: 0 };
   let hasMoved = false;
+  let mouseLink: LinkPart | null = null;
+  let pressedLink: LinkPart | null = null;
+  let tapTime = -TAP_ZOOM_TIME;
 
   function getPlace(event: PointerEvent): Point {
     const box = root.getBoundingClientRect();
@@ -76,6 +91,7 @@ export function createPointerInput({ root, swing, onTap }: PointerInputOptions):
 
   function handleCardPress(event: PointerEvent) {
     if (canGrab(event)) {
+      pressedLink = links.find(event.target);
       hold(cardArea, event);
       grabCard(swing, pressStart);
     }
@@ -123,9 +139,18 @@ export function createPointerInput({ root, swing, onTap }: PointerInputOptions):
   }
 
   function handleClick(event: MouseEvent) {
+    // The card opens the page itself, because a press on it can also turn into a drag
+    event.preventDefault();
+
     // The browser also sends a click at the end of a drag
     if (hasMoved) {
       hasMoved = false;
+      return;
+    }
+
+    if (pressedLink) {
+      tapTime = performance.now();
+      window.open(linkUrl, '_blank', 'noopener');
       return;
     }
 
@@ -136,9 +161,28 @@ export function createPointerInput({ root, swing, onTap }: PointerInputOptions):
 
   function handleMouseAway() {
     mouse = null;
+    mouseLink = null;
+  }
+
+  function handleOver(event: PointerEvent) {
+    mouseLink = event.pointerType === 'touch' ? null : links.find(event.target);
+  }
+
+  function handleOut() {
+    mouseLink = null;
+  }
+
+  // The card keeps the mouse while it is pressed, so then the pressed link counts
+  function getLink(): LinkPart | null {
+    if (heldPointerId !== null) {
+      return hasMoved ? null : pressedLink;
+    }
+    return performance.now() - tapTime < TAP_ZOOM_TIME ? pressedLink : mouseLink;
   }
 
   cardArea.addEventListener('pointerdown', handleCardPress, { signal });
+  cardArea.addEventListener('pointerover', handleOver, { signal });
+  cardArea.addEventListener('pointerout', handleOut, { signal });
   cardArea.addEventListener('click', handleClick, { signal });
   cardArea.addEventListener('lostpointercapture', handleRelease, { signal });
   strapArea.addEventListener('pointerdown', handleStrapPress, { signal });
@@ -154,9 +198,9 @@ export function createPointerInput({ root, swing, onTap }: PointerInputOptions):
     cardArea.style.width = `${CARD_WIDTH * scale}px`;
     cardArea.style.height = `${CARD_HEIGHT * scale}px`;
     cardArea.style.transform =
-      `translate3d(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px, 0) ` +
-      `rotateZ(${-pose.angle}rad) rotateX(${-pose.pitch}rad) rotateY(${pose.yaw}rad) ` +
+      `${getCardPlace(pose, scale, 0)} rotateY(${pose.yaw}rad) ` +
       `translate(${(-CARD_WIDTH / 2) * scale}px, ${CLIP_ABOVE_CARD * scale}px)`;
+    links.place(pose.side, scale);
   }
 
   function placeStrapArea() {
@@ -186,6 +230,7 @@ export function createPointerInput({ root, swing, onTap }: PointerInputOptions):
     cardArea,
     strapArea,
     getMouse: () => mouse,
+    getLink,
 
     placeAreas(pose) {
       placeCardArea(pose);

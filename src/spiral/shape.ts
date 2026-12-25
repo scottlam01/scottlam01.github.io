@@ -5,6 +5,9 @@
 /** How wide a card is for its height. */
 export const CARD_ASPECT: number = 16 / 9;
 
+/** How round the corners of a card are, in card heights. */
+export const CORNER = 0.055;
+
 /** How far around the cylinder one card reaches, in radians. */
 export const CARD_ANGLE = 0.8;
 

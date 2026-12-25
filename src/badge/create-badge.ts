@@ -11,17 +11,12 @@ import type { BadgeSide } from './motion';
 import { createMotion } from './motion';
 import { createPointerInput } from './pointer-input';
 import { createStrapView } from './strap-view';
-import { CARD_POINT, createSwing, resizeSwing } from './swing';
+import { createSwing, resizeSwing } from './swing';
 
 const CHARACTER_URL = '/sprites/character/idle.webp';
 
 // The eye is this many card widths away. Closer makes the 3D stronger.
 const EYE_DISTANCE = 4;
-
-// While the badge only sways, a very fast screen doesn't need every frame. Frames shorter than
-// this many seconds wait for the next one. Below this speed, in CSS pixels a second, it only sways.
-const SHORTEST_RESTING_FRAME = 0.01;
-const RESTING_SPEED = 60;
 
 // The strap starts above the container and is cut off there. The other sides stay open, so the
 // card can swing out.
@@ -33,6 +28,8 @@ const ROOT_STYLE =
 export interface BadgeOptions {
   /** The element that the badge fills. Presses go through it, except on the card and strap. */
   container: HTMLElement;
+  /** The page that the address and the code on the card open. */
+  linkUrl: string;
   /** Runs at the start of every flip with the side that will show. */
   onSideChange?: (side: BadgeSide) => void;
 }
@@ -45,7 +42,8 @@ export interface Badge {
 }
 
 /** Hangs an ID badge on a strap in the container. Nothing is on the page until it has loaded. */
-export async function createBadge({ container, onSideChange }: BadgeOptions): Promise<Badge> {
+export async function createBadge(options: BadgeOptions): Promise<Badge> {
+  const { container, linkUrl, onSideChange } = options;
   const character = await loadCharacter();
 
   // Hang the badge, and draw everything that stays the same
@@ -65,10 +63,7 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
   const root = document.createElement('div');
   root.style.cssText = ROOT_STYLE;
   const gaze = createGaze(root);
-  const input = createPointerInput({ root, swing, onTap: flip });
-
-  // The time since the last draw, in seconds
-  let waited = 0;
+  const input = createPointerInput({ root, swing, linkUrl, onTap: flip });
 
   let isPaused = false;
   let isDestroyed = false;
@@ -107,18 +102,7 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
       updateSize();
     }
 
-    waited += deltaMilliseconds / 1000;
-    if (!isResting() || waited >= SHORTEST_RESTING_FRAME) {
-      drawBadge(waited);
-      waited = 0;
-    }
-  }
-
-  // Tells whether the badge hangs there without a hand, a throw or a flip that moves it
-  function isResting(): boolean {
-    const isHeld = swing.cardGrip !== null || swing.strapGrip !== null;
-    const speed = Math.hypot(swing.speedX[CARD_POINT], swing.speedY[CARD_POINT]);
-    return !isHeld && speed < RESTING_SPEED && Number.isInteger(motion.pose.turn);
+    drawBadge(deltaMilliseconds / 1000);
   }
 
   function updateClock() {
@@ -130,7 +114,7 @@ export async function createBadge({ container, onSideChange }: BadgeOptions): Pr
   }
 
   function drawBadge(seconds: number) {
-    motion.update(seconds, input.getMouse());
+    motion.update(seconds, input.getMouse(), input.getLink());
     shine.update(seconds, motion.pose);
     input.placeAreas(motion.pose);
     strapView.draw(swing, motion.pose);

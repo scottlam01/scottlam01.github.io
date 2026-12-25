@@ -4,6 +4,22 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- I float on my back above the front project, in a beam of light. Near cards pass in front of me, and far ones behind me. The light from the sky and the beam falls on me.
+- A purple and gold sky moves behind the About section, the projects and the skills as you scroll.
+- The beam lands on a golden pixel art sea, and stardust climbs around it. Click or tap the water to make rings.
+- The GitHub address on the front of the badge and the code on the back open my GitHub page. The card comes closer when the mouse is on them.
+- "Tap to Start" on phones and in narrow windows.
+
+### Changed
+
+- The page scrolls smoothly with a mouse wheel, also with one that moves in steps.
+- Skills float up one by one behind the About section, in place of the drifting rows.
+- The project text, About me and Quick facts turn gently toward the mouse, and are easier to read.
+- The project pictures are sharper, and a soft shadow replaces their border.
+- The badge moves more smoothly.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

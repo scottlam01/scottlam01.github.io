@@ -1,6 +1,8 @@
+import { scrollPage } from '../scroll/smooth-scroll';
+
 // How much slower the staircase turns when a project is in front, from 0 for not at all to 1 for a
 // full stop. It never stops, so every bit of scrolling shows.
-const SLOWDOWN = 0.6;
+const SLOWDOWN = 0.35;
 
 // How far the staircase turns, in cards, while it scrolls into the screen and while it leaves
 const ARRIVAL_TURN = 0.4;
@@ -62,7 +64,7 @@ export function scrollToProject(
   // While the section fills the screen nobody sees the page itself move, so it can jump there and
   // the staircase turns at its own speed. Otherwise the page has to glide.
   const fillsScreen = top <= 0 && -top <= scrollRoom;
-  window.scrollTo({ top: goal, behavior: fillsScreen ? 'instant' : 'smooth' });
+  scrollPage(goal, fillsScreen ? 'instant' : 'smooth');
 }
 
 // Tells whether the section stays on the screen while the visitor scrolls through it. globals.css

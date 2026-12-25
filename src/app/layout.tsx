@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Bebas_Neue, Space_Grotesk } from 'next/font/google';
 import { profile } from '../content/site';
 import { INTRO_VISIT_SCRIPT } from '../components/intro/intro-visit';
+import { SmoothScroll } from '../components/layout/smooth-scroll';
 import './globals.css';
 
 // Headings and text
@@ -38,7 +39,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>): ReactNode {
         {/* Runs before the first paint, so returning visitors never see the entrance flash */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_VISIT_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <SmoothScroll />
+        {children}
+      </body>
     </html>
   );
 }

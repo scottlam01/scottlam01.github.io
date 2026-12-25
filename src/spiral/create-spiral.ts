@@ -1,8 +1,11 @@
 import type { CardPainter, FrontCard } from './card-painter';
 import { createCardPainter } from './card-painter';
+import type { MiddleBox } from './cover';
+import { getUncoveredPart } from './cover';
 import { listenForDrags } from './drag-input';
 import type { SpiralMotion } from './motion';
 import { createSpiralMotion } from './motion';
+import { createPace } from './pace';
 import { getScrollPosition, scrollToProject } from './scroll-position';
 import { FRONT_WIDTH, projectCardSpot } from './shape';
 
@@ -15,11 +18,13 @@ const FADE_PART = 0.14;
 // The soft edge on the left, in CSS pixels, where the canvas starts beside the text
 const LEFT_FADE = 160;
 
-// When this many frames in a row take longer than this many seconds, the computer can't keep up.
-// From then on the spiral is drawn at half the sharpness while it moves, and sharp when it rests.
-const SLOW_FRAME = 0.028;
-const SLOW_FRAME_COUNT = 4;
-const SLOW_SHARPNESS = 0.5;
+// How sharp the spiral is while it moves. A slow computer goes down one step at a time. It is
+// always fully sharp when it rests.
+const SHARPNESS_STEPS = [1, 0.75, 0.6];
+
+// The sky behind the spiral draws less first, so watch for this many seconds before
+// giving up sharpness
+const WATCH_TIME = 3;
 
 // This close to where it should be, in cards, the spiral is sharp again even before it rests
 const ALMOST_THERE = 0.01;
@@ -34,6 +39,8 @@ export interface SpiralOptions {
   track: HTMLElement;
   /** The box where the front card stands. */
   frontBox: HTMLElement;
+  /** Stands in the middle of the staircase, over the canvas. The cards circle around it. */
+  middle: HTMLElement;
   /** The picture of each project, in order. */
   images: HTMLImageElement[];
   /** Runs with every drawing. The progress goes from 0 at the first project to 1 at the last. */
@@ -56,6 +63,7 @@ export function createSpiral({
   canvas,
   track,
   frontBox,
+  middle,
   images,
   onProgress,
   onProjectChange,
@@ -70,9 +78,10 @@ export function createSpiral({
   const motion: SpiralMotion = createSpiralMotion(getGoal(), images.length);
   let painter: CardPainter | null = null;
   let front: FrontCard = { x: 0, y: 0, height: 1, fadeHeight: 1, fadeLeft: 0 };
+  let middleBox: MiddleBox = { width: 0, height: 0, cardX: 0, cardY: 0, cardHeight: 1 };
   let pixelRatio = 1;
   let sharpness = 1;
-  let slowFrames = 0;
+  const pace = createPace(SHARPNESS_STEPS.length - 1, WATCH_TIME);
   let isOnScreen = false;
   let frameId = 0;
   let lastTime: number | null = null;
@@ -86,6 +95,7 @@ export function createSpiral({
   // Brings a project to the front. The page scroll goes along, so that both always agree.
   function goTo(project: number) {
     chosenProject = Math.max(0, Math.min(lastProject, project));
+    motion.turnGently();
     scrollToProject(track, images.length, chosenProject);
     requestDraw();
   }
@@ -107,7 +117,7 @@ export function createSpiral({
     motion.setGoal(goal);
     const isMoving = motion.update(Math.min(seconds, LONGEST_FRAME));
     updateSharpness(seconds, isMoving && Math.abs(motion.position - goal) > ALMOST_THERE);
-    painter?.paint(motion.position, front);
+    paint();
     onProgress(Math.max(0, Math.min(1, motion.position / Math.max(1, lastProject))));
     updateProject();
 
@@ -117,13 +127,19 @@ export function createSpiral({
     }
   }
 
+  // Paints the cards, and hides the part of the middle that the near ones cover
+  function paint() {
+    if (!painter) {
+      return;
+    }
+    painter.paint(motion.position, front);
+    middle.style.clipPath = getUncoveredPart(motion.position, images.length, middleBox);
+  }
+
   // Finds out if the computer is slow, and then trades sharpness for speed while things move
   function updateSharpness(seconds: number, isMoving: boolean) {
-    if (slowFrames < SLOW_FRAME_COUNT) {
-      slowFrames = seconds > SLOW_FRAME ? slowFrames + 1 : 0;
-    }
-    const isSlow = slowFrames >= SLOW_FRAME_COUNT;
-    const newSharpness = isSlow && isMoving ? SLOW_SHARPNESS : 1;
+    pace.update(seconds);
+    const newSharpness = isMoving ? SHARPNESS_STEPS[pace.step] : 1;
     if (newSharpness !== sharpness) {
       sharpness = newSharpness;
       updateSize();
@@ -162,8 +178,17 @@ export function createSpiral({
       fadeLeft: canvasBox.left > 1 ? LEFT_FADE * pixelRatio : 0,
     };
 
+    const middleEdges = middle.getBoundingClientRect();
+    middleBox = {
+      width: middleEdges.width,
+      height: middleEdges.height,
+      cardX: box.left + box.width / 2 - middleEdges.left,
+      cardY: box.top + box.height / 2 - middleEdges.top,
+      cardHeight: box.width / FRONT_WIDTH,
+    };
+
     // A new size wipes the canvas, so paint it again right away
-    painter?.paint(motion.position, front);
+    paint();
   }
 
   // ---------- Pictures ----------
@@ -243,6 +268,7 @@ export function createSpiral({
     (event) => {
       event.preventDefault();
       painter = null;
+      middle.style.clipPath = 'none';
       onVisibleChange(false);
     },
     { signal },

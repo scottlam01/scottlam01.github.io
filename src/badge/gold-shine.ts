@@ -66,6 +66,10 @@ export interface GoldShine {
   light: HTMLCanvasElement;
   /** The glints along the edge of the card, with GLINT_MARGIN of extra room on each side. */
   glints: HTMLCanvasElement;
+  /** Goes up every time the light on the card looks different. */
+  getLightVersion(): number;
+  /** Whether there are any glints now. */
+  hasGlints(): boolean;
   /** Goes up every time the glints look different. */
   getGlintVersion(): number;
   /** Moves the light along with the badge and draws it. */
@@ -78,7 +82,9 @@ export function createGoldShine(): GoldShine {
   const lightGrid = createPixelGrid(light.context, CARD_WIDTH, CARD_HEIGHT);
   const glints = createSurface(CARD_WIDTH + GLINT_MARGIN * 2, CARD_HEIGHT + GLINT_MARGIN * 2);
   const lightColors = createLightColors();
-  let shift = 0;
+  let place = 0;
+  let shift = NaN;
+  let lightVersion = 0;
   let glintKey = '';
   let glintVersion = 0;
 
@@ -109,11 +115,21 @@ export function createGoldShine(): GoldShine {
   return {
     light: light.canvas,
     glints: glints.canvas,
+    getLightVersion: () => lightVersion,
+    hasGlints: () => glintKey !== '',
     getGlintVersion: () => glintVersion,
 
     update(seconds, pose) {
       // Carry the bands along with a little delay
-      shift += (getShiftGoal(pose) - shift) * getFollowShare(FOLLOW_RATE, seconds);
+      place += (getShiftGoal(pose) - place) * getFollowShare(FOLLOW_RATE, seconds);
+
+      // The bands move in whole pixels, so they often stay where they are
+      if (Math.round(place) === shift) {
+        drawGlints(pose);
+        return;
+      }
+      shift = Math.round(place);
+      lightVersion++;
 
       // Draw the bands on the card
       lightGrid.colors.fill(0);
