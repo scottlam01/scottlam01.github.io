@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Added
 
 - The projects stand on a long spiral staircase of curved cards. The camera is close, the cards at the back lean over and blur, and dust falls past as you climb. You climb it from the first to the last as you scroll, and you can drag it, throw it, click a card or use the arrows.
