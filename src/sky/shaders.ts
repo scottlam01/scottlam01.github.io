@@ -87,17 +87,17 @@ out vec4 color;
 
 // "place" is how many screens tall the picture is, how many of them are above the screen, and how
 // far the mouse moves it sideways
-vec4 getLayer(sampler2D picture, vec3 place) {
-  float x = max(0.0, bent.x * pictureWidth.x + pictureWidth.y);
-  x = pow(x, pictureWidth.z) + place.z;
-  return texture(picture, vec2(x, (bent.y / size.y + place.y) / place.x));
+vec4 getLayer(sampler2D picture, vec2 spot, vec3 place) {
+  return texture(picture, vec2(spot.x + place.z, (spot.y + place.y) / place.x));
 }
 
 void main() {
-  vec3 gas = getLayer(far, farPlace).rgb;
-  vec4 goldGas = getLayer(gold, goldPlace);
+  float x = max(0.0, bent.x * pictureWidth.x + pictureWidth.y);
+  vec2 place = vec2(pow(x, pictureWidth.z), bent.y / size.y);
+  vec3 gas = getLayer(far, place, farPlace).rgb;
+  vec4 goldGas = getLayer(gold, place, goldPlace);
   gas = gas * (1.0 - goldGas.a) + goldGas.rgb;
-  vec4 nearGas = getLayer(near, nearPlace);
+  vec4 nearGas = getLayer(near, place, nearPlace);
   gas = gas * (1.0 - nearGas.a) + nearGas.rgb;
 
   // Lift the dark parts, so that the gas fills the whole screen
@@ -147,6 +147,10 @@ out vec4 color;
 float getShadow() {
   vec2 place = (spot - vec2(center.x, feetY)) / characterSize + vec2(0.5, 1.0);
   float spread = 0.012 + 0.06 * clamp(place.y - 0.4, 0.0, 1.5);
+  // Most of the beam is above him or beside him
+  if (place.y <= 0.0 || abs(place.x - 0.5) > 0.5 + 2.0 * spread) {
+    return 0.0;
+  }
   float total = 0.0;
   for (int i = -2; i <= 2; i++) {
     float x = place.x + float(i) * spread;

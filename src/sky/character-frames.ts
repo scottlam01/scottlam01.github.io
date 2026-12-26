@@ -25,6 +25,13 @@ const SOFT_SIDE = 2;
 // He blocks the beam fully where he is this many pixels thick
 const FULL_THICKNESS = 9;
 
+// The colors of his eyes in the sheet, as red, green and blue. Nothing else in it has them.
+const EYE_COLORS = [
+  [255, 194, 31],
+  [255, 242, 184],
+  [224, 123, 0],
+];
+
 /** The sides that light comes from. */
 export const SIDES = ['left', 'right', 'above', 'below'] as const;
 
@@ -39,6 +46,8 @@ export interface CharacterFrame {
   beamLight: Float32Array;
   /** How much light of the gas on each side reaches each pixel, from 0 to 1. */
   gasLight: Record<Side, Float32Array>;
+  /** The places of the pixels of his eye. There are none while it is closed. */
+  eye: number[];
   /**
    * The shadow under him, as four numbers from 0 to 255 for each column: where it starts from the
    * top of the drawing to its bottom, how dark it is, and two that are not used.
@@ -74,8 +83,23 @@ function createFrame(pixels: Uint8ClampedArray): CharacterFrame {
       above: followLight(pixels, 'above', GAS_FADE),
       below: followLight(pixels, 'below', GAS_FADE),
     },
+    eye: findEye(pixels),
     shadow: createShadow(pixels),
   };
+}
+
+function findEye(pixels: Uint8ClampedArray): number[] {
+  const places: number[] = [];
+  for (let index = 0; index < DRAWING_WIDTH * DRAWING_HEIGHT; index++) {
+    const at = index * 4;
+    const isEye = EYE_COLORS.some((color) =>
+      color.every((part, channel) => pixels[at + channel] === part),
+    );
+    if (isEye) {
+      places.push(index);
+    }
+  }
+  return places;
 }
 
 // Follows the light from one side through each row or column. It gets weaker inside him.

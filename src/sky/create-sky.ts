@@ -4,20 +4,22 @@ import { createGasLight } from './gas-light';
 import type { LitCharacter } from './lit-character';
 import { createLitCharacter } from './lit-character';
 import { createNoisePicture } from './noise-picture';
+import { createScrollWatch } from '../scroll/scroll-watch';
 import { createPace } from '../spiral/pace';
 import type { SkyFrame, SkyPainter } from './sky-painter';
 import { createSkyPainter } from './sky-painter';
 
 // How carefully the sky is drawn, from the best to the lightest. It moves with every frame of the
-// screen. A slow device goes down one step at a time, and gives up sharpness before speed. "ratio"
-// is the most pixels for each CSS pixel. "pause" is the shortest time between two drawings, in
-// seconds. Only the last steps have one, so that the page can still scroll.
+// screen, without any limit. A slow device goes down one step at a time, and gives up sharpness to
+// stay fast. "ratio" is the most pixels for each CSS pixel. If even that is too much, the last step
+// leaves out every second drawing, but only while the page scrolls, so that the scroll is smoother.
 const QUALITIES = [
-  { ratio: 1.5, starShare: 1, pause: 0 },
-  { ratio: 1, starShare: 0.7, pause: 0 },
-  { ratio: 0.7, starShare: 0.5, pause: 0 },
-  { ratio: 0.5, starShare: 0.35, pause: 0.03 },
-  { ratio: 0.35, starShare: 0.25, pause: 0.045 },
+  { ratio: 1.5, starShare: 1, canSkip: false },
+  { ratio: 1, starShare: 0.7, canSkip: false },
+  { ratio: 0.7, starShare: 0.5, canSkip: false },
+  { ratio: 0.5, starShare: 0.35, canSkip: false },
+  { ratio: 0.35, starShare: 0.25, canSkip: false },
+  { ratio: 0.35, starShare: 0.25, canSkip: true },
 ];
 
 // The sky watches the computer for this many seconds before it judges how fast it is
@@ -134,6 +136,7 @@ export function createSky({
   let pictures: ImageBitmap[] = [];
   let painter: SkyPainter | null = null;
   let litCharacter: LitCharacter | null = null;
+  const scroll = createScrollWatch(signal);
   const pace = createPace(QUALITIES.length - 1, WATCH_TIME);
   let isLoading = false;
   // Counts the starts of the painter, so that an old start never gets in the way of a new one
@@ -142,6 +145,7 @@ export function createSky({
   let frameId = 0;
   let lastFrame: number | null = null;
   let lastPaint = 0;
+  let hasSkipped = false;
 
   // ---------- Clock ----------
 
@@ -154,12 +158,15 @@ export function createSky({
   function drawFrame(milliseconds: number) {
     frameId = 0;
     const now = milliseconds / 1000;
-    if (lastFrame !== null && pace.update(now - lastFrame)) {
+    // The last step only helps during a scroll, so only judge it there
+    const canJudge = !QUALITIES[pace.step].canSkip || scroll.isScrolling();
+    if (lastFrame !== null && canJudge && pace.update(now - lastFrame)) {
       updateSize();
     }
     lastFrame = now;
 
-    if (now - lastPaint >= QUALITIES[pace.step].pause) {
+    hasSkipped = !hasSkipped && QUALITIES[pace.step].canSkip && scroll.isScrolling();
+    if (!hasSkipped) {
       updateFrame(Math.min(now - lastPaint, LONGEST_STEP));
       lastPaint = now;
       paint();

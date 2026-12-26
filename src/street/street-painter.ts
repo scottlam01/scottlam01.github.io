@@ -7,6 +7,7 @@ import type { StreetLines } from './street-lines';
 import {
   FULL_VERTEX_SHADER,
   SHOW_FRAGMENT_SHADER,
+  SHOW_VERTEX_SHADER,
   STREET_FRAGMENT_SHADER,
 } from './street-shaders';
 
@@ -29,14 +30,23 @@ export interface StreetView {
   bottom: number;
 }
 
+/** The clocks of the street, in seconds. */
+export interface StreetTimes {
+  /** Since the start of the intro. */
+  time: number;
+  /** Since he landed. */
+  age: number;
+  /** Since the street began to appear. */
+  shownFor: number;
+}
+
 /** Draws the street on its canvas. */
 export interface StreetPainter {
   setLines(lines: StreetLines): void;
   /**
-   * `time` is in seconds, and `age` is how much of it has passed since he landed. `mouse` goes from
-   * -1 at the left of the screen to 1. Only the rows of `view` are drawn.
+   * `mouse` goes from -1 at the left of the screen to 1. Only the rows of `view` are drawn.
    */
-  paint(time: number, age: number, mouse: number, view: StreetView): void;
+  paint(times: StreetTimes, mouse: number, view: StreetView): void;
   destroy(): void;
 }
 
@@ -63,7 +73,7 @@ export function createStreetPainter(
   }
 
   const street = createProgram(gl, FULL_VERTEX_SHADER, STREET_FRAGMENT_SHADER);
-  const show = createProgram(gl, FULL_VERTEX_SHADER, SHOW_FRAGMENT_SHADER);
+  const show = createProgram(gl, SHOW_VERTEX_SHADER, SHOW_FRAGMENT_SHADER);
   const shape = gl.createVertexArray();
   gl.bindVertexArray(shape);
 
@@ -97,7 +107,9 @@ export function createStreetPainter(
     cars: gl.getUniformLocation(program, 'cars'),
   }));
   const turnsPlace = gl.getUniformLocation(street, 'carTurns');
+  const shownForPlace = gl.getUniformLocation(show, 'shownFor');
   const personsPlace = gl.getUniformLocation(show, 'persons');
+  const peopleRowsPlace = gl.getUniformLocation(show, 'peopleRows');
   const leansPlace = gl.getUniformLocation(show, 'leans');
   let lines: StreetLines | null = null;
   const grid = { columns: 0, rows: 0, top: 0, characterScale: 1 };
@@ -182,7 +194,7 @@ export function createStreetPainter(
       lines = newLines;
       setLines(gl, newLines);
     },
-    paint(time, age, mouse, view) {
+    paint({ time, age, shownFor }, mouse, view) {
       // Only whole steps, or the pixels would wobble
       const camera = Math.round(mouse * MOUSE_REACH * grid.characterScale);
       if (!lines) {
@@ -190,8 +202,10 @@ export function createStreetPainter(
       }
       const people = getPeople(lines, time, camera * lines.pixelSize);
       gl.useProgram(show);
+      gl.uniform1f(shownForPlace, shownFor);
       gl.uniform4fv(personsPlace, people.places);
       gl.uniform1fv(leansPlace, people.leans);
+      gl.uniform2fv(peopleRowsPlace, people.rows);
       const cars = getCars(lines, time, camera);
       gl.useProgram(street);
       gl.uniform1fv(turnsPlace, cars.turns);

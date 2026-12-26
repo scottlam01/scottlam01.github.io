@@ -4,6 +4,9 @@ import { CARD_ASPECT, CORNER, projectCardSpot, STEP_ANGLE } from './shape';
 const EDGE_STEPS = 10;
 const CORNER_STEPS = 4;
 
+// Something in the middle can glow past its box by this much of the width and height of the box
+const GLOW_ROOM = 0.5;
+
 // The outline of a flat card. The staircase bends it the same way as the card itself.
 const OUTLINE = getOutline();
 
@@ -48,18 +51,30 @@ export function getUncoveredPart(position: number, cardCount: number, box: Middl
   }
 
   // With evenodd, a shape inside another one is a hole
-  return `path(evenodd, "M0 0H${box.width}V${box.height}H0Z${cards.join('')}")`;
+  const { left, right, top, bottom } = getEdges(box);
+  return `path(evenodd, "M${left} ${top}H${right}V${bottom}H${left}Z${cards.join('')}")`;
 }
 
 function isOverBox(points: Array<{ x: number; y: number }>, box: MiddleBox): boolean {
   const across = points.map(({ x }) => x);
   const down = points.map(({ y }) => y);
+  const { left, right, top, bottom } = getEdges(box);
   return (
-    Math.max(...across) > 0 &&
-    Math.min(...across) < box.width &&
-    Math.max(...down) > 0 &&
-    Math.min(...down) < box.height
+    Math.max(...across) > left &&
+    Math.min(...across) < right &&
+    Math.max(...down) > top &&
+    Math.min(...down) < bottom
   );
+}
+
+// The edges of the box with the room for its glow
+function getEdges({ width, height }: MiddleBox) {
+  return {
+    left: -width * GLOW_ROOM,
+    right: width * (1 + GLOW_ROOM),
+    top: -height * GLOW_ROOM,
+    bottom: height * (1 + GLOW_ROOM),
+  };
 }
 
 // Walks around a card with round corners, clockwise from the top left. Both numbers go from 0 to 1.

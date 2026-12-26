@@ -43,6 +43,7 @@ import {
   getHandBeat,
 } from './layers/hand';
 import { createHeadlineLayer } from './layers/headline';
+import { getIdleActor } from './layers/idle';
 import { drawFrontRain } from './layers/rain';
 import type { LightRays } from './layers/rays';
 import { createLightRays, drawLightRays } from './layers/rays';
@@ -54,9 +55,11 @@ import type { PixelGrid } from './pixel-grid';
 import { createPixelGrid } from './pixel-grid';
 import type { SceneSize } from './scene-size';
 import { createSceneSize } from './scene-size';
+import { createScrollWatch } from '../scroll/scroll-watch';
 import { createPace } from '../spiral/pace';
 import { createStreet, WHOLE_STREET } from '../street/create-street';
 import type { StreetView } from '../street/street-painter';
+import { REVEAL_TIME } from '../street/street-shaders';
 import type { SpriteSet } from './sprites';
 import { loadSprites } from './sprites';
 import type { SceneTimeline } from './timeline';
@@ -95,24 +98,21 @@ const FACE_HEIGHT = 47;
 const HAND_FADE_IN_SCALE = 0.9;
 const easeOut = gsap.parseEase('power3.out');
 
-// How many frames the street takes to appear. It is quick, so that he seems to switch it on.
-const STREET_FADE_IN = 1;
+// The street appears by at most this many seconds in one draw, so that a pause between two draws
+// doesn't skip it
+const REVEAL_STEP = 0.2;
 
-// Once he only idles, the scene draws with every frame of the screen, so that the rain and the
-// people move smoothly. A device that can't keep up goes down one step at a time, to about 60 and
-// 30 draws a second, and comes back when it can. The numbers are a bit less than that, because the
-// screen's timing varies.
-const DRAW_GAPS = [0, 13, 26].map((milliseconds) => milliseconds / FRAME_DURATION_MS);
-
-// The scene watches the device for this many seconds before it judges how fast it is
+// The scene draws with every frame of the screen, without any limit. Only while the page scrolls, a
+// device that can't keep up leaves out every second draw, so that the scroll is smoother. It
+// watches for this many seconds before it judges how fast the device is.
 const WATCH_TIME = 0.6;
 
-// GSAP stops at 240 frames a second, and some screens are faster
+// GSAP by itself stops at 240 frames a second, and some screens are faster
 const FASTEST_SCREEN = 1000;
 gsap.ticker.fps(FASTEST_SCREEN);
 
-// The street is drawn this far above and below the window, as a part of the window's height. Fast
-// scrolls that go farther between two draws get an extra one.
+// The street is drawn this far above and below the window, as a part of the window's height. A fast
+// scroll can move the page before the next draw.
 const SCROLL_ROOM = 0.2;
 
 /**
@@ -206,16 +206,23 @@ export function createScene({
   // The time in animation frames
   let frame = 0;
   let handDrawnAt: number | null = null;
-  // The last draw: when it was, his eyes in it, and if the burst canvas was all black
-  let drawnAt = 0;
-  let drawnEyes = 0;
+  // The last draw: which idle drawing it shows, or null for another one, and if the burst canvas
+  // was all black
+  let idleDrawnAs: number | null = null;
   let isBurstBlack = false;
   // How far the page has scrolled past the top of the stage, and the rows of the street that were
   // drawn last
   let scrolled = 0;
   let drawnView: StreetView = WHOLE_STREET;
+  // How many seconds the street has been appearing, and when it was last drawn
+  let shownFor = 0;
+  let streetDrawnAt = 0;
   let stageWidth = 0;
-  const pace = createPace(DRAW_GAPS.length - 1, WATCH_TIME);
+  // Ending this removes the listeners
+  const listening = new AbortController();
+  const scroll = createScrollWatch(listening.signal);
+  const pace = createPace(1, WATCH_TIME);
+  let hasSkipped = false;
   let isPaused = false;
   let isDestroyed = false;
   let handleLightsUp: (() => void) | null = null;
@@ -283,6 +290,7 @@ export function createScene({
 
     // A resized canvas is empty, so these have to be drawn again
     handDrawnAt = null;
+    idleDrawnAs = null;
     isBurstBlack = false;
   }
 
@@ -320,10 +328,12 @@ export function createScene({
 
   function tick(_time: number, deltaTimeMs: number) {
     frame += deltaTimeMs / FRAME_DURATION_MS;
-    if (mode === 'finished') {
+    // Leaving out draws only helps during a scroll, so only judge it there
+    if (mode === 'finished' && scroll.isScrolling()) {
       pace.update(deltaTimeMs / 1000);
     }
-    if (needsDraw()) {
+    hasSkipped = !hasSkipped && canSkip();
+    if (!hasSkipped) {
       drawScene();
     }
 
@@ -336,26 +346,20 @@ export function createScene({
     }
   }
 
-  // Every moment of the intro needs a draw. After that, only now and then, or when his eyes move.
-  function needsDraw(): boolean {
-    if (!layout || frame < layout.timeline.standing) {
-      return true;
+  // A draw can only wait while the rows that the window shows are there
+  function canSkip(): boolean {
+    if (pace.step === 0 || !layout || frame < layout.timeline.standing) {
+      return false;
     }
-    if (frame - drawnAt >= DRAW_GAPS[pace.step]) {
-      return true;
-    }
-    return !isViewDrawn() || (!isStageGone() && getGazeEyes(layout.size) !== drawnEyes);
+    const { top, bottom } = getView(0);
+    const isDrawn = top >= drawnView.top && bottom <= drawnView.bottom;
+    return isDrawn && scroll.isScrolling();
   }
 
   // The rows of the street that the window shows
   function getView(room: number): StreetView {
     const { innerHeight } = window;
     return { top: scrolled - room * innerHeight, bottom: scrolled + (1 + room) * innerHeight };
-  }
-
-  function isViewDrawn(): boolean {
-    const { top, bottom } = getView(0);
-    return top >= drawnView.top && bottom <= drawnView.bottom;
   }
 
   // Only the end of the sidewalk is still on the screen. The other canvases reach a little below
@@ -392,7 +396,6 @@ export function createScene({
 
     // Draw the snap or the spotlight scene, then what goes over both
     const time = Math.max(0, frame);
-    drawnAt = frame;
     // Nothing draws again during a pause, so then the whole street has to be there
     drawnView = isPaused ? WHOLE_STREET : getView(SCROLL_ROOM);
     if (isStageGone() && !isPaused) {
@@ -414,7 +417,7 @@ export function createScene({
     // Hide the canvases that aren't needed, so the browser doesn't have to paint them.
     showCanvas(canvases.wall, time >= SNAP && time < FLIGHT_STARTS + TEAR_LENGTH);
     // The street covers the black page once it is there
-    const isCovered = hasRain && time >= layout.timeline.streetAppears + STREET_FADE_IN;
+    const isCovered = hasRain && shownFor >= REVEAL_TIME;
     showCanvas(canvases.burst, time >= SNAP && !isCovered);
     showCanvas(canvases.light, true);
     showCanvas(canvases.character, time >= FLIGHT_STARTS);
@@ -481,9 +484,9 @@ export function createScene({
 
     // 3. His shadow on the floor, then himself
     characterGrid.colors.fill(CLEAR);
+    const eyes = getGazeEyes(size);
     if (isWalking) {
-      drawnEyes = getGazeEyes(size);
-      drawCharacter(characterGrid, contexts.light, size, sprites, timeline, time, drawnEyes);
+      drawCharacter(characterGrid, contexts.light, size, sprites, timeline, time, eyes);
     } else if (isFlying) {
       const flyerFrame = {
         index: getFlyerFrameIndex(flightTime),
@@ -506,6 +509,13 @@ export function createScene({
     if (isFlying) {
       drawFlyer(characterGrid, size, sprites.flyer, flightTime);
     }
+    // While he only stands there, his canvas stays the same for many frames
+    const idleDrawing =
+      time < timeline.standing ? null : getIdleActor(timeline, time, eyes).drawing;
+    if (idleDrawing !== null && idleDrawing === idleDrawnAs) {
+      return;
+    }
+    idleDrawnAs = idleDrawing;
     contexts.character.putImageData(characterGrid.imageData, 0, 0);
     if (isWalking) {
       drawLightOnCharacter(contexts.character, size, timeline, time);
@@ -564,16 +574,30 @@ export function createScene({
 
   // The street and its rain appear around him when his feet hit the floor
   function showStreet({ size, timeline }: SceneLayout, time: number): boolean {
-    const fadeTime = time - timeline.streetAppears;
-    const progress = gsap.utils.clamp(0, 1, fadeTime / STREET_FADE_IN);
-    const [seconds, age] = [time, fadeTime].map((frames) => (frames * FRAME_DURATION_MS) / 1000);
-    const isShown = progress > 0 && street.paint(seconds, age, drawnView);
-    canvases.street.style.opacity = progress.toFixed(3);
+    const [seconds, age, passed] = [
+      time,
+      time - timeline.streetAppears,
+      time - streetDrawnAt,
+    ].map((frames) => (frames * FRAME_DURATION_MS) / 1000);
+    const isShown = age >= 0 && street.isReady();
     showCanvas(canvases.street, isShown);
-    if (isShown && (isPaused || !isStageGone())) {
-      drawFrontRain(contexts.dust, size, time, progress);
+    streetDrawnAt = time;
+    if (!isShown) {
+      shownFor = 0;
+      return false;
     }
-    return isShown;
+
+    // It also builds up when the intro was skipped, or when its pictures come late. A pause shows
+    // all of it, because nothing moves on then.
+    shownFor += gsap.utils.clamp(0, REVEAL_STEP, passed);
+    if (isPaused) {
+      shownFor = REVEAL_TIME;
+    }
+    street.paint({ time: seconds, age, shownFor }, drawnView);
+    if (isPaused || !isStageGone()) {
+      drawFrontRain(contexts.dust, size, time, Math.min(1, shownFor / REVEAL_TIME));
+    }
+    return true;
   }
 
   function showCanvas(canvas: HTMLCanvasElement, isShown: boolean) {
@@ -583,7 +607,6 @@ export function createScene({
   // ---------- Setup and controls ----------
 
   // Remember it here, because asking for it in every frame makes the browser measure the page
-  const listening = new AbortController();
   window.addEventListener(
     'scroll',
     () => {
@@ -623,6 +646,8 @@ export function createScene({
     showFinished() {
       mode = 'finished';
       frame = layout?.timeline.standing ?? 0;
+      shownFor = 0;
+      streetDrawnAt = frame;
       handleLightsUp = null;
       drawScene();
       updateClock();

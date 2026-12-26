@@ -4,6 +4,15 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- Above the projects, a gold and a violet orb circle around me and light me up. They get faster while the projects turn, and my eyes shine gold.
+
+### Changed
+
+- After I land, the street builds up from small squares around me instead of appearing all at once.
+- Everything moves with every frame of the screen, without a limit, and runs faster on slow computers.
+
 ## [0.10.0] - 2026-12-25
 
 ### Added

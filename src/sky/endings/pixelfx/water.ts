@@ -17,12 +17,38 @@ const GRID = `
 uniform vec2 gridStart;
 uniform vec2 gridSize;`;
 
+// The beam sends out a ring this often, and each one lives this long, in seconds. "rings" holds how
+// large each one is, how strong, and a random number.
+const RINGS = `
+const int RING_COUNT = 4;
+const float RING_PAUSE = 3.2;
+const float RING_LIFE = 12.8;
+
+// Fast at first, and then slower and slower
+float easeOut(float part) {
+  float left = 1.0 - part;
+  return 1.0 - left * left * left;
+}`;
+
 /** Lays the water out on its small picture, where every pixel of the art is one pixel. */
 export const PIXEL_WATER_VERTEX_SHADER = `${SEA}
 ${GRID}
+${RINGS}
 out vec2 spot;
+flat out float foot;
+flat out vec3 rings[RING_COUNT];
 
 void main() {
+  foot = getFoot();
+  // The rings are the same for every pixel, so work them out here
+  for (int i = 0; i < RING_COUNT; i++) {
+    float age = mod(time, RING_PAUSE) + float(i) * RING_PAUSE;
+    float power = pow(max(0.0, 1.0 - age / RING_LIFE), 1.2) * smoothstep(0.0, 0.5, age);
+    power *= 0.72 + 0.2 * climb + 0.3 * energy;
+    float radius = foot * 1.04 + 0.62 * easeOut(age / RING_LIFE);
+    rings[i] = vec3(radius, power, mod(floor(time / RING_PAUSE) - float(i), 64.0));
+  }
+
   vec2 corner = vec2(gl_VertexID % 2, gl_VertexID / 2);
   spot = getSeaCorner(corner);
   gl_Position = vec4((spot - gridStart) / gridSize * 2.0 - 1.0, 0.0, 1.0);
@@ -43,25 +69,19 @@ void main() {
 export const PIXEL_WATER_FRAGMENT_SHADER = `${SEA}
 ${HILLS}
 ${GOLD_RAMP}
+${RINGS}
 in vec2 spot;
+flat in float foot;
+flat in vec3 rings[RING_COUNT];
 uniform vec3 taps[${TAP_COUNT}];
 out vec4 color;
 
-// The beam sends out a ring this often, and each one lives this long, in seconds
-const float RING_PAUSE = 3.2;
-const float RING_LIFE = 12.8;
 const float TAP_LIFE = 2.4;
 
 vec2 toGround(vec2 p) {
   float horizon = getHorizon();
   float far = horizon / max(p.y + horizon, 0.004);
   return vec2(p.x * far, getDistance() * (far - 1.0));
-}
-
-// Fast at first, and then slower and slower
-float easeOut(float part) {
-  float left = 1.0 - part;
-  return 1.0 - left * left * left;
 }
 
 // One ring. "here", "right" and "below" are the ways from its middle to this pixel, and to the ones
@@ -116,7 +136,6 @@ void main() {
   vec2 here = toGround(p);
   vec2 right = toGround(p + vec2(one, 0.0));
   vec2 below = toGround(p + vec2(0.0, one));
-  float foot = getFoot();
   float away = length(here);
   float lamp = exp(-max(away - foot * 0.7, 0.0) * 2.6);
 
@@ -154,23 +173,21 @@ void main() {
 
   float slope = 0.0;
   float crest = 0.0;
-  float count = floor(time / RING_PAUSE);
-  for (int i = 0; i < 4; i++) {
-    float age = mod(time, RING_PAUSE) + float(i) * RING_PAUSE;
-    float power = pow(1.0 - age / RING_LIFE, 1.2) * smoothstep(0.0, 0.5, age);
-    power *= 0.72 + 0.2 * climb + 0.3 * energy;
-    float radius = foot * 1.04 + 0.62 * easeOut(age / RING_LIFE);
-    float seed = mod(count - float(i), 64.0);
-    addRing(radius, power, seed, here, right, below, crest, slope);
+  for (int i = 0; i < RING_COUNT; i++) {
+    addRing(rings[i].x, rings[i].y, rings[i].z, here, right, below, crest, slope);
   }
   for (int i = 0; i < ${TAP_COUNT}; i++) {
+    // Nobody touched the water here
+    if (taps[i].z < 0.0) {
+      continue;
+    }
     vec2 tap = taps[i].xy / unit;
     vec2 fromTap = getWayFromTap(p, tap);
     vec2 toRight = getWayFromTap(p + vec2(one, 0.0), tap);
     vec2 toBelow = getWayFromTap(p + vec2(0.0, one), tap);
     for (int j = 0; j < 3; j++) {
       float age = taps[i].z - float(j) * 0.22;
-      if (taps[i].z < 0.0 || age <= 0.0 || age >= TAP_LIFE) {
+      if (age <= 0.0 || age >= TAP_LIFE) {
         continue;
       }
       float power = pow(1.0 - age / TAP_LIFE, 1.4) * (1.1 - 0.2 * float(j));

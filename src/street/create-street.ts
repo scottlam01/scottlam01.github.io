@@ -1,6 +1,6 @@
 import type { SceneSize } from '../scene/scene-size';
 import { getStreetLines } from './street-lines';
-import type { StreetPainter, StreetView } from './street-painter';
+import type { StreetPainter, StreetTimes, StreetView } from './street-painter';
 import { createStreetPainter, STREET_PICTURES } from './street-painter';
 
 // How much of the way to the mouse the street moves in each second
@@ -12,11 +12,10 @@ export const WHOLE_STREET: StreetView = { top: 0, bottom: Infinity };
 /** The controls of the street. */
 export interface Street {
   setSize(size: SceneSize): void;
-  /**
-   * Draws the rows of `view` at this time, `age` seconds after he landed. Tells if there is
-   * anything to show.
-   */
-  paint(time: number, age: number, view: StreetView): boolean;
+  /** Tells if there is anything to paint yet. */
+  isReady(): boolean;
+  /** Draws the rows of `view`. */
+  paint(times: StreetTimes, view: StreetView): void;
   destroy(): void;
 }
 
@@ -56,7 +55,7 @@ export function createStreet(
     stage.toggleAttribute('data-street', painter !== null);
     updateLines();
     // Paint once before anyone sees it, because the first time is the slowest
-    painter?.paint(0, 0, 0, WHOLE_STREET);
+    painter?.paint({ time: 0, age: 0, shownFor: 0 }, 0, WHOLE_STREET);
     onReady();
   }
 
@@ -131,16 +130,13 @@ export function createStreet(
       size = newSize;
       updateLines();
     },
-    paint(time, age, view) {
-      if (!painter || !size) {
-        return false;
-      }
+    isReady: () => painter !== null && size !== null,
+    paint(times, view) {
       // The street follows the mouse a little late
-      const seconds = Math.max(0, time - paintedAt);
-      paintedAt = time;
+      const seconds = Math.max(0, times.time - paintedAt);
+      paintedAt = times.time;
       mouse += (mouseGoal - mouse) * (1 - Math.exp(-MOUSE_SPEED * seconds));
-      painter.paint(time, age, mouse, view);
-      return true;
+      painter?.paint(times, mouse, view);
     },
     destroy() {
       listening.abort();

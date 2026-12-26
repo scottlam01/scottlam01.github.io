@@ -1,3 +1,14 @@
+import {
+  AURA_HEIGHT,
+  AURA_ROOM,
+  AURA_WIDTH,
+  createGlow,
+  drawOrbs,
+  fillDisk,
+  getGlowColor,
+  getTurn,
+} from './aura';
+import type { Glow } from './aura';
 import { getStreak } from './beam';
 import type { CharacterFrame, Side } from './character-frames';
 import {
@@ -33,6 +44,18 @@ const BRIGHT_SHARE = 0.3;
 
 // A pixel is on the edge when at least this much light reaches it
 const EDGE_REACH = 0.93;
+
+// The light of his eye, from the middle to the outside, in pixels
+const EYE_COLOR = '#ffc21f';
+const EYE_LIGHTS = [
+  { size: 3, strength: 0.2 },
+  { size: 5, strength: 0.1 },
+  { size: 8, strength: 0.05 },
+];
+
+// A thin ray stands on his eye while the visitor scrolls. It is this long at full energy.
+const RAY_COLOR = '#fff2b8';
+const RAY_HEIGHT = 9;
 
 // Where to look for the gas on each side, from the middle of him, in his widths and heights
 const SIDE_PLACES: Record<Side, Array<{ x: number; y: number }>> = {
@@ -78,7 +101,7 @@ export interface LitCharacter {
 
 /**
  * Draws the character pixel by pixel. The gas around him lights his sides, and the beam lights him
- * from above.
+ * from above. Two orbs circle around him, and he glows in their colors.
  */
 export function createLitCharacter({
   element,
@@ -88,17 +111,25 @@ export function createLitCharacter({
 }: LitCharacterOptions): LitCharacter {
   const frames = readCharacterFrames(sheet);
   const canvas = document.createElement('canvas');
-  canvas.width = DRAWING_WIDTH;
-  canvas.height = DRAWING_HEIGHT;
+  canvas.width = AURA_WIDTH;
+  canvas.height = AURA_HEIGHT;
   const context = canvas.getContext('2d');
-  if (!context) {
+  // He gets new light less often than the orbs move, so he has a drawing of his own
+  const body = document.createElement('canvas');
+  body.width = DRAWING_WIDTH;
+  body.height = DRAWING_HEIGHT;
+  const bodyContext = body.getContext('2d');
+  if (!context || !bodyContext) {
     throw new Error('Failed to light the character, because there is no 2D canvas.');
   }
-  const picture = context.createImageData(DRAWING_WIDTH, DRAWING_HEIGHT);
+  const picture = bodyContext.createImageData(DRAWING_WIDTH, DRAWING_HEIGHT);
   element.append(canvas);
 
   let current = frames[0];
   let lastPaint = -1;
+  let lastTime = 0;
+  let turn = 0;
+  const glows = new Map<CharacterFrame, Glow>();
   const gasLights = new Map<Side, Light>();
 
   // Looks at the gas on each side of him
@@ -126,7 +157,16 @@ export function createLitCharacter({
     return [0.62 + 0.75 * streak, 0.46 + 0.72 * streak, 0.95 + 0.4 * streak];
   }
 
-  function paint(frame: SkyFrame, { pixels, beamLight, gasLight }: CharacterFrame) {
+  // Each glow is made when its drawing comes up for the first time, so the page never waits long
+  function getGlow(drawing: CharacterFrame): Glow {
+    const glow = glows.get(drawing) ?? createGlow(drawing.pixels);
+    glows.set(drawing, glow);
+    return glow;
+  }
+
+  function paintBody(frame: SkyFrame, drawing: CharacterFrame) {
+    const { pixels, beamLight, gasLight, eye } = drawing;
+    const { rim } = getGlow(drawing);
     const sides = SIDES.map((side) => {
       const [red, green, blue, strength] = gasLights.get(side) ?? [0, 0, 0, 0];
       return { reach: gasLight[side], color: [red * strength, green * strength, blue * strength] };
@@ -134,6 +174,7 @@ export function createLitCharacter({
 
     for (let x = 0; x < DRAWING_WIDTH; x++) {
       const beam = { reach: beamLight, color: getBeamColor(frame, x) };
+      const rimColor = getGlowColor(x);
       for (let y = 0; y < DRAWING_HEIGHT; y++) {
         const index = y * DRAWING_WIDTH + x;
         const at = index * 4;
@@ -151,14 +192,35 @@ export function createLitCharacter({
         }
         addLight(light, beam.color, getSteps(beam.reach[index]) * BEAM_BRIGHTNESS);
         addLight(glow, beam.color, beam.reach[index] > EDGE_REACH ? BEAM_EDGE : 0);
-        const brightest = Math.max(...light);
+        const brightest = Math.max(light[0], light[1], light[2]);
         const hold = brightest > 1 ? (1 + (brightest - 1) * BRIGHT_SHARE) / brightest : 1;
         for (let channel = 0; channel < 3; channel++) {
-          picture.data[at + channel] = pixels[at + channel] * light[channel] * hold + glow[channel];
+          const lit = pixels[at + channel] * light[channel] * hold + glow[channel];
+          picture.data[at + channel] = lit + (rimColor[channel] - lit) * rim[index];
         }
       }
     }
-    context?.putImageData(picture, 0, 0);
+
+    // His eye shines by itself, so it keeps its colors
+    for (const index of eye) {
+      for (let channel = 0; channel < 3; channel++) {
+        picture.data[index * 4 + channel] = pixels[index * 4 + channel];
+      }
+    }
+    bodyContext?.putImageData(picture, 0, 0);
+  }
+
+  // Puts everything together, from the back to the front
+  function paint(energy: number) {
+    if (!context) {
+      return;
+    }
+    context.clearRect(0, 0, AURA_WIDTH, AURA_HEIGHT);
+    context.drawImage(getGlow(current).picture, 0, 0);
+    drawOrbs(context, turn, 'behind');
+    context.drawImage(body, AURA_ROOM, AURA_ROOM);
+    drawOrbs(context, turn, 'front');
+    drawEyeLight(context, current.eye, energy);
   }
 
   return {
@@ -167,14 +229,16 @@ export function createLitCharacter({
     },
 
     update(frame) {
+      turn += getTurn(frame.time - lastTime, frame.energy);
+      lastTime = frame.time;
       const next = frames[Math.floor(frame.time / DRAWING_TIME) % DRAWING_COUNT];
-      if (next === current && lastPaint >= 0 && frame.time - lastPaint < LIGHT_PAUSE) {
-        return;
+      if (next !== current || lastPaint < 0 || frame.time - lastPaint >= LIGHT_PAUSE) {
+        current = next;
+        lastPaint = frame.time;
+        updateGasLights(frame);
+        paintBody(frame, current);
       }
-      current = next;
-      lastPaint = frame.time;
-      updateGasLights(frame);
-      paint(frame, current);
+      paint(frame.energy);
       // globals.css hides the plain drawing from now on
       element.dataset.lit = 'true';
     },
@@ -184,6 +248,28 @@ export function createLitCharacter({
       canvas.remove();
     },
   };
+}
+
+// The eye lights the face around it, and gets a ray while the visitor scrolls
+function drawEyeLight(context: CanvasRenderingContext2D, eye: number[], energy: number) {
+  // His eyes are closed
+  if (eye.length === 0) {
+    return;
+  }
+  const x = AURA_ROOM + (eye[0] % DRAWING_WIDTH);
+  const y = AURA_ROOM + Math.floor(eye[0] / DRAWING_WIDTH);
+  context.globalCompositeOperation = 'lighter';
+  context.fillStyle = EYE_COLOR;
+  for (const { size, strength } of EYE_LIGHTS) {
+    context.globalAlpha = strength;
+    fillDisk(context, x, y + 1, size);
+  }
+  const height = Math.round(RAY_HEIGHT * energy);
+  context.globalAlpha = energy;
+  context.fillStyle = RAY_COLOR;
+  context.fillRect(x, y - 2 - height, 1, height);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = 'source-over';
 }
 
 function addLight(total: number[], color: number[], amount: number) {
