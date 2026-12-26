@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-26
+
 ### Added
 
 - Above the projects, a gold and a violet orb circle around me and light me up. They get faster while the projects turn, and my eyes shine gold.
