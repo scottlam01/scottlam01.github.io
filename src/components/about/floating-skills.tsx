@@ -49,6 +49,9 @@ const PATH_STEP = 24;
 
 const MILLISECONDS = 1000;
 
+// A fact that opens changes the height many times. The paths wait this long for the last one.
+const REST_TIME = 120;
+
 // Skills fade out before they pass behind words, over this many CSS pixels
 const QUIET_WAY = 70;
 
@@ -86,6 +89,7 @@ export function FloatingSkills(): ReactNode {
     let way = 0;
     let isOnScreen = false;
     let isSeen = false;
+    let restTimer = 0;
 
     function build(target: HTMLElement, image: HTMLImageElement) {
       const { clientWidth: width, clientHeight: height } = target;
@@ -179,7 +183,10 @@ export function FloatingSkills(): ReactNode {
       if (width !== builtWidth || height > way - SKILL_GAP) {
         build(box, icons);
       } else {
-        drawPaths(height);
+        clearTimeout(restTimer);
+        restTimer = window.setTimeout(() => {
+          drawPaths(box.clientHeight);
+        }, REST_TIME);
       }
     });
     resizeObserver.observe(box);
@@ -207,6 +214,7 @@ export function FloatingSkills(): ReactNode {
     );
     seenObserver.observe(box);
     return () => {
+      clearTimeout(restTimer);
       resizeObserver.disconnect();
       screenObserver.disconnect();
       seenObserver.disconnect();

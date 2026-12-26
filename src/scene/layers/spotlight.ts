@@ -26,15 +26,15 @@ const BEAM_COPY_SPREAD = 1.3;
 const POOL_RADIUS_X = 84;
 const POOL_RADIUS_Y = 24;
 const POOL_STOPS: GradientStops = [
-  [0, 'rgba(255,206,120,.62)'],
-  [0.35, 'rgba(250,190,95,.46)'],
-  [0.7, 'rgba(229,181,68,.14)'],
-  [1, 'rgba(229,181,68,0)'],
+  [0, 'rgba(206,168,255,.6)'],
+  [0.35, 'rgba(178,134,250,.44)'],
+  [0.7, 'rgba(139,92,246,.14)'],
+  [1, 'rgba(139,92,246,0)'],
 ];
 const LAMP_STOPS: GradientStops = [
-  [0, 'rgba(255,240,205,.75)'],
-  [0.4, 'rgba(255,214,130,.22)'],
-  [1, 'rgba(255,214,130,0)'],
+  [0, 'rgba(243,230,255,.75)'],
+  [0.4, 'rgba(199,158,255,.24)'],
+  [1, 'rgba(199,158,255,0)'],
 ];
 
 /** How many bits of dust float in the beam. */
@@ -131,7 +131,7 @@ function createBeamProfile(): HTMLCanvasElement {
   for (let x = 0; x < BEAM_PROFILE_WIDTH; x++) {
     const fromMiddle = Math.abs(x - middle) / middle;
     const opacity = (1 - fromMiddle * fromMiddle) ** 2;
-    const color = [255, 218 - 26 * fromMiddle, 150 - 50 * fromMiddle, 255 * opacity];
+    const color = [212 - 40 * fromMiddle, 180 - 50 * fromMiddle, 255, 255 * opacity];
     imageData.data.set(color, x * 4);
   }
   context.putImageData(imageData, 0, 0);

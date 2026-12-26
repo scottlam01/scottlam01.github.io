@@ -37,6 +37,8 @@ export interface SkyFrame {
   width: number;
   height: number;
   pixelRatio: number;
+  /** How much of the height the window shows, with some room. Nothing below it gets drawn. */
+  shownHeight: number;
   /** The middle of the galaxy, from the top left corner. */
   centerX: number;
   centerY: number;
@@ -66,7 +68,7 @@ export interface SkyFrame {
   mouseX: number;
   mouseY: number;
   isWide: boolean;
-  /** False once the galaxy has left the screen, so that nobody draws it for nothing. */
+  /** False while the galaxy is not on the screen, so that nobody draws it for nothing. */
   hasGalaxy: boolean;
 }
 
@@ -167,6 +169,25 @@ export function createSkyPainter(
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
+  function paintAll(frame: SkyFrame) {
+    gl.disable(gl.BLEND);
+    paintGas(frame);
+
+    gl.enable(gl.BLEND);
+    loose.use(frame);
+    gl.drawArrays(gl.POINTS, 0, starCount);
+    if (!frame.hasGalaxy) {
+      return;
+    }
+    ending.paint(frame);
+    paintBeam(frame);
+
+    // The sparks come after the stars in the same list
+    loose.use(frame);
+    gl.drawArrays(gl.POINTS, starCount, sparkCount);
+    ending.paintOver?.(frame);
+  }
+
   return {
     setPicture(index, picture) {
       gl.bindTexture(gl.TEXTURE_2D, textures[index]);
@@ -197,22 +218,11 @@ export function createSkyPainter(
         ending.prepare?.(frame);
       }
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.disable(gl.BLEND);
-      paintGas(frame);
-
-      gl.enable(gl.BLEND);
-      loose.use(frame);
-      gl.drawArrays(gl.POINTS, 0, starCount);
-      if (!frame.hasGalaxy) {
-        return;
-      }
-      ending.paint(frame);
-      paintBeam(frame);
-
-      // The sparks come after the stars in the same list
-      loose.use(frame);
-      gl.drawArrays(gl.POINTS, starCount, sparkCount);
-      ending.paintOver?.(frame);
+      const rows = Math.min(canvas.height, Math.ceil(frame.shownHeight * frame.pixelRatio));
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, canvas.height - rows, canvas.width, rows);
+      paintAll(frame);
+      gl.disable(gl.SCISSOR_TEST);
     },
 
     destroy() {

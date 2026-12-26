@@ -43,6 +43,7 @@ import {
   getHandBeat,
 } from './layers/hand';
 import { createHeadlineLayer } from './layers/headline';
+import { drawFrontRain } from './layers/rain';
 import type { LightRays } from './layers/rays';
 import { createLightRays, drawLightRays } from './layers/rays';
 import type { Bloom } from './layers/snap-light';
@@ -53,6 +54,9 @@ import type { PixelGrid } from './pixel-grid';
 import { createPixelGrid } from './pixel-grid';
 import type { SceneSize } from './scene-size';
 import { createSceneSize } from './scene-size';
+import { createPace } from '../spiral/pace';
+import { createStreet, WHOLE_STREET } from '../street/create-street';
+import type { StreetView } from '../street/street-painter';
 import type { SpriteSet } from './sprites';
 import { loadSprites } from './sprites';
 import type { SceneTimeline } from './timeline';
@@ -91,17 +95,34 @@ const FACE_HEIGHT = 47;
 const HAND_FADE_IN_SCALE = 0.9;
 const easeOut = gsap.parseEase('power3.out');
 
-// Once he only idles, the light and the dust move so slowly that about 30 draws a second look the
-// same as more. A bit less than a 30th of a second, because the screen's timing varies.
-const IDLE_DRAW_GAP = 26 / FRAME_DURATION_MS;
+// How many frames the street takes to appear. It is quick, so that he seems to switch it on.
+const STREET_FADE_IN = 1;
+
+// Once he only idles, the scene draws with every frame of the screen, so that the rain and the
+// people move smoothly. A device that can't keep up goes down one step at a time, to about 60 and
+// 30 draws a second, and comes back when it can. The numbers are a bit less than that, because the
+// screen's timing varies.
+const DRAW_GAPS = [0, 13, 26].map((milliseconds) => milliseconds / FRAME_DURATION_MS);
+
+// The scene watches the device for this many seconds before it judges how fast it is
+const WATCH_TIME = 0.6;
+
+// GSAP stops at 240 frames a second, and some screens are faster
+const FASTEST_SCREEN = 1000;
+gsap.ticker.fps(FASTEST_SCREEN);
+
+// The street is drawn this far above and below the window, as a part of the window's height. Fast
+// scrolls that go farther between two draws get an extra one.
+const SCROLL_ROOM = 0.2;
 
 /**
- * The canvases of the scene, from back to front. The headline sits between burst and light.
+ * The canvases of the scene, from back to front. The headline sits between street and light.
  * The wall holds the curtain and the shadows on it.
  */
 export interface SceneCanvases {
   wall: HTMLCanvasElement;
   burst: HTMLCanvasElement;
+  street: HTMLCanvasElement;
   light: HTMLCanvasElement;
   character: HTMLCanvasElement;
   hand: HTMLCanvasElement;
@@ -175,6 +196,8 @@ export function createScene({
   };
   const headline = createHeadlineLayer(headlineWords);
   const gaze = createGaze(stage);
+  // Nothing else draws it if it gets ready during a pause
+  const street = createStreet(canvases.street, stage, drawScene);
 
   let art: SceneArt | null = null;
   let layout: SceneLayout | null = null;
@@ -187,6 +210,12 @@ export function createScene({
   let drawnAt = 0;
   let drawnEyes = 0;
   let isBurstBlack = false;
+  // How far the page has scrolled past the top of the stage, and the rows of the street that were
+  // drawn last
+  let scrolled = 0;
+  let drawnView: StreetView = WHOLE_STREET;
+  let stageWidth = 0;
+  const pace = createPace(DRAW_GAPS.length - 1, WATCH_TIME);
   let isPaused = false;
   let isDestroyed = false;
   let handleLightsUp: (() => void) | null = null;
@@ -226,6 +255,8 @@ export function createScene({
 
     // Work out the new sizes and times
     const stageTop = stage.getBoundingClientRect().top;
+    stageWidth = stage.clientWidth;
+    scrolled = -stageTop;
     const size = createSceneSize(stage.clientWidth, stage.clientHeight, {
       top: textAbove.getBoundingClientRect().bottom - stageTop,
       bottom: textBelow.getBoundingClientRect().top - stageTop,
@@ -247,6 +278,7 @@ export function createScene({
       burstGrid: createPixelGrid(contexts.burst, size.width, size.height),
       characterGrid: createPixelGrid(contexts.character, size.width, size.height),
     };
+    street.setSize(size);
     headline.measure();
 
     // A resized canvas is empty, so these have to be drawn again
@@ -255,7 +287,8 @@ export function createScene({
   }
 
   function placeCanvases(size: SceneSize) {
-    // Most layers cover the whole stage. The smooth ones have more, smaller canvas pixels.
+    // Most layers cover the whole stage. The street sizes its own canvas. The smooth ones have
+    // more, smaller canvas pixels.
     const { pixelSize } = size;
     const detailByLayer = [
       [canvases.wall, 1],
@@ -287,6 +320,9 @@ export function createScene({
 
   function tick(_time: number, deltaTimeMs: number) {
     frame += deltaTimeMs / FRAME_DURATION_MS;
+    if (mode === 'finished') {
+      pace.update(deltaTimeMs / 1000);
+    }
     if (needsDraw()) {
       drawScene();
     }
@@ -305,7 +341,31 @@ export function createScene({
     if (!layout || frame < layout.timeline.standing) {
       return true;
     }
-    return frame - drawnAt >= IDLE_DRAW_GAP || getGazeEyes(layout.size) !== drawnEyes;
+    if (frame - drawnAt >= DRAW_GAPS[pace.step]) {
+      return true;
+    }
+    return !isViewDrawn() || (!isStageGone() && getGazeEyes(layout.size) !== drawnEyes);
+  }
+
+  // The rows of the street that the window shows
+  function getView(room: number): StreetView {
+    const { innerHeight } = window;
+    return { top: scrolled - room * innerHeight, bottom: scrolled + (1 + room) * innerHeight };
+  }
+
+  function isViewDrawn(): boolean {
+    const { top, bottom } = getView(0);
+    return top >= drawnView.top && bottom <= drawnView.bottom;
+  }
+
+  // Only the end of the sidewalk is still on the screen. The other canvases reach a little below
+  // the stage too.
+  function isStageGone(): boolean {
+    if (!layout || frame < layout.timeline.standing) {
+      return false;
+    }
+    const { height, pixelSize } = layout.size;
+    return scrolled > (height - EDGE_PADDING) * pixelSize;
   }
 
   function updateClock() {
@@ -333,6 +393,12 @@ export function createScene({
     // Draw the snap or the spotlight scene, then what goes over both
     const time = Math.max(0, frame);
     drawnAt = frame;
+    // Nothing draws again during a pause, so then the whole street has to be there
+    drawnView = isPaused ? WHOLE_STREET : getView(SCROLL_ROOM);
+    if (isStageGone() && !isPaused) {
+      showStreet(layout, time);
+      return;
+    }
     if (time < FLIGHT_STARTS) {
       drawSnap(art, layout, time);
     } else {
@@ -341,15 +407,19 @@ export function createScene({
     drawHand(art, time);
     drawFlyingDust(art, layout, time);
     headline.draw(layout.timeline, time);
+    const hasDust = time >= SNAP && time < DUST_GONE;
+    const hasRain = showStreet(layout, time);
 
     // The curtain and the burst only exist from the snap on, and the curtain is torn away later.
     // Hide the canvases that aren't needed, so the browser doesn't have to paint them.
     showCanvas(canvases.wall, time >= SNAP && time < FLIGHT_STARTS + TEAR_LENGTH);
-    showCanvas(canvases.burst, time >= SNAP);
+    // The street covers the black page once it is there
+    const isCovered = hasRain && time >= layout.timeline.streetAppears + STREET_FADE_IN;
+    showCanvas(canvases.burst, time >= SNAP && !isCovered);
     showCanvas(canvases.light, true);
     showCanvas(canvases.character, time >= FLIGHT_STARTS);
     showCanvas(canvases.hand, time < HAND_GONE);
-    showCanvas(canvases.dust, time >= SNAP && time < DUST_GONE);
+    showCanvas(canvases.dust, hasDust || hasRain);
     placeHandAndShake();
   }
 
@@ -444,7 +514,7 @@ export function createScene({
 
   function getGazeEyes(size: SceneSize): number {
     const faceRow = size.floorY - FACE_HEIGHT - EDGE_PADDING;
-    return gaze.getEyes({ x: stage.clientWidth / 2, y: faceRow * size.pixelSize });
+    return gaze.getEyes({ x: stageWidth / 2, y: faceRow * size.pixelSize });
   }
 
   function drawHand({ handLayer, dust }: SceneArt, time: number) {
@@ -492,11 +562,35 @@ export function createScene({
     canvases.light.style.opacity = progress.toFixed(3);
   }
 
+  // The street and its rain appear around him when his feet hit the floor
+  function showStreet({ size, timeline }: SceneLayout, time: number): boolean {
+    const fadeTime = time - timeline.streetAppears;
+    const progress = gsap.utils.clamp(0, 1, fadeTime / STREET_FADE_IN);
+    const [seconds, age] = [time, fadeTime].map((frames) => (frames * FRAME_DURATION_MS) / 1000);
+    const isShown = progress > 0 && street.paint(seconds, age, drawnView);
+    canvases.street.style.opacity = progress.toFixed(3);
+    showCanvas(canvases.street, isShown);
+    if (isShown && (isPaused || !isStageGone())) {
+      drawFrontRain(contexts.dust, size, time, progress);
+    }
+    return isShown;
+  }
+
   function showCanvas(canvas: HTMLCanvasElement, isShown: boolean) {
     canvas.style.visibility = isShown ? 'visible' : 'hidden';
   }
 
   // ---------- Setup and controls ----------
+
+  // Remember it here, because asking for it in every frame makes the browser measure the page
+  const listening = new AbortController();
+  window.addEventListener(
+    'scroll',
+    () => {
+      scrolled = -stage.getBoundingClientRect().top;
+    },
+    { signal: listening.signal, passive: true },
+  );
 
   // Follow the size of the stage and the text, not the window. The observer also runs once
   // right away.
@@ -544,14 +638,20 @@ export function createScene({
     isHidden: () => mode === 'hidden',
 
     setPaused(shouldPause) {
+      const isNew = shouldPause !== isPaused;
       isPaused = shouldPause;
       updateClock();
+      if (isNew && isPaused) {
+        drawScene();
+      }
     },
 
     destroy() {
       isDestroyed = true;
       resizeObserver.disconnect();
+      listening.abort();
       gaze.destroy();
+      street.destroy();
       updateClock();
       headline.reset();
     },

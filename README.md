@@ -10,7 +10,8 @@ The projects I've built, all on one page, with a pixel art me to welcome you in.
 
 - The intro runs on canvas. The code moves the pixel art and draws the curtain, dust, light and shadows, without a game engine or a 3D library.
 - An ID badge hangs next to the summary. You can drag it, throw it, flip it, and open my GitHub from it.
-- A purple and gold sky moves behind the page as you scroll, and I float in a beam of light above a pixel art sea. Two small WebGL painters draw the sky and the projects.
+- When I land, a street at night lights up behind me. The shops, the people, the cars and the cat are pixel art, and WebGL adds the lamp light, the rain and the reflections on the wet ground.
+- A purple and gold sky moves behind the page as you scroll, and I float in a beam of light above a pixel art sea. Two more small WebGL painters draw the sky and the projects.
 - The projects stand on a spiral staircase of curved cards that turns as you scroll. It only draws while something moves.
 - You can skip the intro once it starts, play it again, or pause the character. It plays once per browser session.
 - Nothing plays until you click. The site also works by keyboard and fits phone screens.
@@ -35,6 +36,7 @@ Built with Next.js, React, TypeScript, Tailwind CSS, GSAP and Lenis.
 ```
 public/sprites/     the drawings
 public/sky/         the clouds of the sky
+public/street/      the shops, towers, people and cars of the street
 docs/images/        pictures for this page
 scripts/            picks the next version number
 src/
@@ -54,6 +56,7 @@ src/
   spiral/           draws and turns the staircase of projects, without React
   sky/              draws the moving sky, the beam and the light on the character, without React
     endings/        what the beam lands on: the sea and the stardust
+  street/           draws the street at night behind the character, without React
   scroll/           makes the mouse wheel smooth
   scene/            draws the intro on canvas, without React
     layers/         one file for each thing it draws
@@ -84,6 +87,7 @@ Then open http://localhost:3000. `npm run lint` checks the code, and `npm run bu
 | The box, the jump and the glance, step by step | `src/scene/entrance-steps.ts` |
 | Shape of the project staircase | `src/spiral/shape.ts` |
 | Clouds, stars and beam of the sky | `src/sky/`, and the pictures in `public/sky/` |
+| The street, its people and its cars | `src/street/`, and the pictures in `public/street/` |
 | The sea and the stardust | `src/sky/endings/` |
 | Countdown speed | `src/components/intro/use-intro.ts` |
 

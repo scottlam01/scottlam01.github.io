@@ -4,6 +4,22 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- A street at night appears behind me when I land in the intro. Signs and windows shine on the wet ground, it rains, and a violet street lamp stands behind me.
+- People walk past, two cars drive by, and a cat sits next to the lamp.
+- The sidewalk breaks up into the purple and gold sky as you scroll down.
+
+### Changed
+
+- My name is in gold pixel letters that fade out at the bottom.
+- The street, the sky and the scrolling follow the refresh rate of fast screens.
+- Scrolling down from the first screen is smoother.
+
+### Fixed
+
+- The small text in About me, Quick facts and the projects is lighter, as it was meant to be, so it is easier to read.
+
 ## [0.9.1] - 2026-12-25
 
 ### Fixed

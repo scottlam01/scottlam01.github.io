@@ -23,6 +23,9 @@ const WATCH_TIME = 3;
 // A longer wait than this between two frames is a pause between two scrolls
 const PAUSE = 0.5;
 
+// The page counts as resting this many milliseconds after its last move
+const REST_TIME = 200;
+
 // These keys scroll the page or move the focus. The browser does that by itself.
 const MOVING_KEYS = new Set([
   'ArrowDown',
@@ -128,6 +131,7 @@ export function startSmoothScroll(): () => void {
       lenis = null;
       listening.abort();
       cancelAnimationFrame(frameId);
+      clearTimeout(restTimer);
       waiting = 0;
       glide.destroy();
     }
@@ -137,7 +141,25 @@ export function startSmoothScroll(): () => void {
   let lastTime = 0;
   let watched = 0;
   let frames = 0;
+  let isTooSlow = false;
+  let restTimer = 0;
+  function waitForRest() {
+    clearTimeout(restTimer);
+    restTimer = window.setTimeout(() => {
+      // A long frame in the middle of a glide is no rest
+      if (glide.isScrolling === 'smooth' || waiting !== 0) {
+        waitForRest();
+      } else {
+        stop();
+      }
+    }, REST_TIME);
+  }
   glide.on('scroll', () => {
+    if (isTooSlow) {
+      // Change over while the page rests, so that nobody feels it in the middle of a scroll
+      waitForRest();
+      return;
+    }
     const seconds = (glide.time - lastTime) / 1000;
     lastTime = glide.time;
     if (glide.isScrolling !== 'smooth' || seconds <= 0 || seconds > PAUSE) {
@@ -148,17 +170,9 @@ export function startSmoothScroll(): () => void {
     if (watched < WATCH_TIME) {
       return;
     }
-    const isSlow = watched / frames > SLOW_FRAME;
+    isTooSlow = watched / frames > SLOW_FRAME;
     watched = 0;
     frames = 0;
-    if (isSlow) {
-      // Wait for the end of this step, or the glide would start its next one
-      queueMicrotask(() => {
-        const goal = glide.targetScroll + waiting;
-        stop();
-        window.scrollTo({ top: goal, behavior: 'smooth' });
-      });
-    }
   });
 
   return stop;

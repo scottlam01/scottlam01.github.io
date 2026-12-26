@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
-import { Bebas_Neue, Space_Grotesk } from 'next/font/google';
+import { Bebas_Neue, Jersey_10, Space_Grotesk } from 'next/font/google';
 import { profile } from '../content/site';
 import { INTRO_VISIT_SCRIPT } from '../components/intro/intro-visit';
 import { SmoothScroll } from '../components/layout/smooth-scroll';
@@ -19,6 +19,13 @@ const bebasNeue = Bebas_Neue({
   weight: '400',
 });
 
+// Scott's name on the home screen
+const jersey = Jersey_10({
+  variable: '--font-jersey',
+  subsets: ['latin'],
+  weight: '400',
+});
+
 /** The title and description for browser tabs and search results. */
 export const metadata: Metadata = {
   metadataBase: new URL('https://scottlam01.github.io'),
@@ -32,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>): ReactNode {
     // The script below adds an attribute before React starts, so React must not report it
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${bebasNeue.variable} antialiased`}
+      className={`${spaceGrotesk.variable} ${bebasNeue.variable} ${jersey.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>

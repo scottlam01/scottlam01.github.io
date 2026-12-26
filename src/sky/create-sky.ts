@@ -8,26 +8,30 @@ import { createPace } from '../spiral/pace';
 import type { SkyFrame, SkyPainter } from './sky-painter';
 import { createSkyPainter } from './sky-painter';
 
-// How carefully the sky is drawn, from the best to the lightest. A slow computer goes down one step
-// at a time. "ratio" is the most pixels for each CSS pixel. The pauses are the shortest times
-// between two drawings, in seconds: while the page scrolls, and while the sky only drifts. It
-// drifts so slowly that 60 drawings a second are enough, also on a faster screen.
+// How carefully the sky is drawn, from the best to the lightest. It moves with every frame of the
+// screen. A slow device goes down one step at a time, and gives up sharpness before speed. "ratio"
+// is the most pixels for each CSS pixel. "pause" is the shortest time between two drawings, in
+// seconds. Only the last steps have one, so that the page can still scroll.
 const QUALITIES = [
-  { ratio: 1.5, starShare: 1, scrollPause: 0, driftPause: 0.015 },
-  { ratio: 1, starShare: 0.7, scrollPause: 0, driftPause: 0.03 },
-  { ratio: 0.7, starShare: 0.5, scrollPause: 0.03, driftPause: 0.045 },
-  { ratio: 0.5, starShare: 0.35, scrollPause: 0.03, driftPause: 0.06 },
-  { ratio: 0.35, starShare: 0.25, scrollPause: 0.045, driftPause: 0.1 },
+  { ratio: 1.5, starShare: 1, pause: 0 },
+  { ratio: 1, starShare: 0.7, pause: 0 },
+  { ratio: 0.7, starShare: 0.5, pause: 0 },
+  { ratio: 0.5, starShare: 0.35, pause: 0.03 },
+  { ratio: 0.35, starShare: 0.25, pause: 0.045 },
 ];
 
 // The sky watches the computer for this many seconds before it judges how fast it is
 const WATCH_TIME = 0.6;
 
-// Keep drawing at full speed for this many seconds after the last scroll or mouse move
-const ACTIVE_TIME = 0.3;
-
 // No drawing moves on by more than this many seconds, so that nothing jumps after a hiccup
 const LONGEST_STEP = 0.1;
+
+// The sky draws this much more than the window shows, as a part of the window's height. A fast
+// scroll can move the page before the next drawing.
+const SCROLL_ROOM = 0.35;
+
+// The galaxy and the beam wake up when their part of the page is this close, counted the same way
+const GALAXY_ROOM = 0.15;
 
 // The width where globals.css puts the text beside the staircase
 const WIDE_SCREEN = 1024;
@@ -96,6 +100,7 @@ export function createSky({
   const frame: SkyFrame = {
     width: 0,
     height: 0,
+    shownHeight: 0,
     pixelRatio: 1,
     centerX: 0,
     centerY: 0,
@@ -137,7 +142,6 @@ export function createSky({
   let frameId = 0;
   let lastFrame: number | null = null;
   let lastPaint = 0;
-  let activeUntil = 0;
 
   // ---------- Clock ----------
 
@@ -155,16 +159,15 @@ export function createSky({
     }
     lastFrame = now;
 
-    const { scrollPause, driftPause } = QUALITIES[pace.step];
-    if (now - lastPaint >= (now < activeUntil ? scrollPause : driftPause)) {
-      updateFrame(Math.min(now - lastPaint, LONGEST_STEP), now);
+    if (now - lastPaint >= QUALITIES[pace.step].pause) {
+      updateFrame(Math.min(now - lastPaint, LONGEST_STEP));
       lastPaint = now;
       paint();
     }
     requestDraw();
   }
 
-  function updateFrame(seconds: number, now: number) {
+  function updateFrame(seconds: number) {
     const { climb, pass } = frame;
     frame.time += seconds;
     frame.climb = getClimb();
@@ -178,15 +181,15 @@ export function createSky({
     frame.feetY = places.feetY + stageTop - canvasTop;
     frame.beamTop = Math.max(0, stageTop - canvasTop);
     const isAbove = frame.centerY + frame.galaxySize * reach <= 0;
-    frame.hasGalaxy = !isAbove && frame.beamTop < frame.height;
+    const { innerHeight } = window;
+    frame.hasGalaxy = !isAbove && stageTop < innerHeight * (1 + GALAXY_ROOM);
+    const shown = innerHeight * (1 + SCROLL_ROOM) - canvasTop;
+    frame.shownHeight = Math.max(0, Math.min(frame.height, shown));
     const moved = Math.abs(frame.climb - climb) + Math.abs(frame.pass - pass);
     if (seconds > 0) {
       const goal = Math.min(1, moved / seconds / FULL_SPEED);
       const speed = goal > frame.energy ? ENERGY_RISE : ENERGY_FALL;
       frame.energy += (goal - frame.energy) * (1 - Math.exp(-speed * seconds));
-    }
-    if (moved > 0.0002) {
-      activeUntil = now + ACTIVE_TIME;
     }
 
     if (frame.taps.length > 0) {
@@ -194,7 +197,6 @@ export function createSky({
         tap.age += seconds;
       }
       frame.taps = frame.taps.filter(({ age }) => age < TAP_TIME);
-      activeUntil = now + ACTIVE_TIME;
     }
 
     // The gas follows the mouse a little late
@@ -212,6 +214,17 @@ export function createSky({
       }
       painter.paint(frame);
     }
+  }
+
+  // The first time is the slowest, so paint everything once while nobody can see it. Otherwise the
+  // page would stop for a moment when the galaxy comes into view.
+  function warmUp() {
+    const { hasGalaxy, shownHeight } = frame;
+    frame.hasGalaxy = true;
+    frame.shownHeight = Infinity;
+    paint();
+    frame.hasGalaxy = hasGalaxy;
+    frame.shownHeight = shownHeight;
   }
 
   // ---------- Size ----------
@@ -310,7 +323,8 @@ export function createSky({
     painter = newPainter;
     lastFrame = null;
     updateSize();
-    updateFrame(0, 0);
+    updateFrame(0);
+    warmUp();
     paint();
     requestDraw();
     onReadyChange(true);
@@ -329,9 +343,7 @@ export function createSky({
   loadObserver.observe(canvas);
   window.addEventListener(
     'scroll',
-    (event) => {
-      // Draw at full speed from the first moment of a scroll
-      activeUntil = event.timeStamp / 1000 + ACTIVE_TIME;
+    () => {
       void load();
     },
     { signal, passive: true },
@@ -362,7 +374,6 @@ export function createSky({
       if (event.pointerType === 'mouse') {
         mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         mouse.y = (event.clientY / window.innerHeight) * 2 - 1;
-        activeUntil = event.timeStamp / 1000 + ACTIVE_TIME;
       }
     },
     { signal, passive: true },

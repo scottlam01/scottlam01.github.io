@@ -21,10 +21,10 @@ const SHADOW_STRENGTH = 0.9;
 const SHADOW_FADE = 0.018;
 const WEAKEST_SHADOW = 0.25;
 
-// The light falls on him from above: warm on top, darker towards the shoes
+// The light falls on him from above: violet on top, darker towards the shoes
 const LIGHT_STOPS: GradientStops = [
-  [0, 'rgba(255,206,120,.16)'],
-  [0.35, 'rgba(255,206,120,0)'],
+  [0, 'rgba(199,158,255,.2)'],
+  [0.35, 'rgba(199,158,255,0)'],
   [0.5, 'rgba(7,6,10,0)'],
   [1, 'rgba(7,6,10,.34)'],
 ];

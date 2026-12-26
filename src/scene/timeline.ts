@@ -90,6 +90,8 @@ export interface SceneTimeline {
   lightsUp: number;
   /** He bursts out of the box. */
   jumpStarts: number;
+  /** His feet are on the floor after the jump, and the street appears. */
+  streetAppears: number;
   /** He has landed and starts to idle. First he glances around. */
   idleStarts: number;
   /** The glance is over, so from here he only idles. */
@@ -123,6 +125,7 @@ export function createTimeline(
     slamStarts,
     lightsUp,
     jumpStarts,
+    streetAppears: idleStarts - getLength(LANDING_STEPS) + LANDING_STEPS[0].length,
     idleStarts,
     standing: idleStarts + GLANCE_LENGTH,
   };

@@ -7,7 +7,7 @@ import { profile } from '../../content/site';
 const NAME_WORDS = profile.name.split(' ');
 
 const ROLE_CLASS =
-  'hero-role absolute right-5 bottom-20 left-5 text-sm text-ink-soft ' +
+  'hero-role on-street absolute right-5 bottom-20 left-5 text-sm text-ink-soft ' +
   'md:bottom-22 md:left-8 md:text-base lg:right-auto lg:bottom-8';
 const ROLE_NAME_CLASS =
   'mb-2.5 text-[clamp(25px,3.6vw,56px)] leading-[1.05] font-bold tracking-[-0.03em] ' +
@@ -57,12 +57,12 @@ export function HeroText({ headlineRef, roleRef }: HeroTextProps): ReactNode {
           tabIndex={-1}
           aria-label={profile.name}
           data-hero-headline
-          className="hero-name relative font-bold outline-none"
+          className="hero-name relative font-normal outline-none"
         >
           {NAME_WORDS.map((word) => (
             <span key={word} aria-hidden="true" className="hero-name-word">
               {Array.from(word).map((letter, i) => (
-                <span key={i} data-word className="hero-letter">
+                <span key={i} data-word data-letter={letter} className="hero-letter">
                   {letter}
                 </span>
               ))}

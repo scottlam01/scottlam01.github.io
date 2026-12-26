@@ -29,6 +29,7 @@ export function HeroStage({
 }: HeroStageProps): ReactNode {
   const wallRef = useRef<HTMLCanvasElement>(null);
   const burstRef = useRef<HTMLCanvasElement>(null);
+  const streetRef = useRef<HTMLCanvasElement>(null);
   const lightRef = useRef<HTMLCanvasElement>(null);
   const characterRef = useRef<HTMLCanvasElement>(null);
   const handRef = useRef<HTMLCanvasElement>(null);
@@ -41,6 +42,7 @@ export function HeroStage({
     const role = roleRef.current;
     const wall = wallRef.current;
     const burst = burstRef.current;
+    const street = streetRef.current;
     const light = lightRef.current;
     const character = characterRef.current;
     const hand = handRef.current;
@@ -48,12 +50,12 @@ export function HeroStage({
     if (!stage || !headline || !role) {
       return;
     }
-    if (!wall || !burst || !light || !character || !hand || !dust) {
+    if (!wall || !burst || !street || !light || !character || !hand || !dust) {
       return;
     }
 
     const scene = createScene({
-      canvases: { wall, burst, light, character, hand, dust },
+      canvases: { wall, burst, street, light, character, hand, dust },
       stage,
       headlineWords: Array.from(headline.querySelectorAll<HTMLElement>('[data-word]')),
       textAbove: headline,
@@ -71,6 +73,11 @@ export function HeroStage({
     <>
       <canvas ref={wallRef} aria-hidden="true" className={PIXEL_CANVAS_CLASS} />
       <canvas ref={burstRef} aria-hidden="true" className={PIXEL_CANVAS_CLASS} />
+      <canvas
+        ref={streetRef}
+        aria-hidden="true"
+        className={`${PIXEL_CANVAS_CLASS} hero-street`}
+      />
       {children}
       {/* Light adds to what is under it, so it brightens the words it passes over */}
       <canvas ref={lightRef} aria-hidden="true" className={`${CANVAS_CLASS} mix-blend-screen`} />

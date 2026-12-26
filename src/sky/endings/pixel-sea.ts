@@ -42,6 +42,9 @@ export function createPixelSea(gl: WebGL2RenderingContext): Ending {
     footFlatness: 0.3,
     footSoftness: 0.3,
     prepare(frame) {
+      if (!isSeaShown(frame)) {
+        return;
+      }
       const pixelSize = getPixelSize(frame);
       water.prepare(frame, pixelSize, (brush) => {
         brush.setNumber('pixelSize', pixelSize);
@@ -49,6 +52,9 @@ export function createPixelSea(gl: WebGL2RenderingContext): Ending {
       });
     },
     paint(frame) {
+      if (!isSeaShown(frame)) {
+        return;
+      }
       // The water covers the gas, so that it looks deep
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       water.paint(frame);
@@ -71,6 +77,14 @@ export function createPixelSea(gl: WebGL2RenderingContext): Ending {
       splash.destroy();
     },
   };
+}
+
+// The sea lies far below the top of the beam, so it often comes into view much later. Its far edge
+// is where getSeaCorner in sea-shaders.ts puts it.
+function isSeaShown({ centerY, feetY, beamWidth, galaxySize, shownHeight }: SkyFrame): boolean {
+  const foot = (beamWidth * 1.08 + 0.05 * (centerY - feetY)) / galaxySize;
+  const farEdge = centerY - galaxySize * (0.2 * Math.max(1, foot / 0.25) + 0.09);
+  return farEdge < shownHeight;
 }
 
 function getPixelSize({ characterWidth, pixelRatio }: SkyFrame): number {

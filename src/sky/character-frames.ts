@@ -99,24 +99,27 @@ function followLight(pixels: Uint8ClampedArray, side: Side, fade: number): Float
   return soften(light);
 }
 
-// Mixes each place with the ones around it, so that shadows get soft edges
+// Mixes each place with the ones around it, so that shadows get soft edges. This runs for every
+// pixel of every drawing, so it makes no lists.
 function soften(light: Float32Array): Float32Array {
-  return light.map((_, index) => {
-    const x = index % DRAWING_WIDTH;
-    const y = (index - x) / DRAWING_WIDTH;
-    let total = 0;
-    let count = 0;
-    for (const row of [y - 1, y, y + 1]) {
-      if (row < 0 || row >= DRAWING_HEIGHT) {
-        continue;
+  const softened = new Float32Array(light.length);
+  for (let y = 0; y < DRAWING_HEIGHT; y++) {
+    const firstRow = Math.max(0, y - 1);
+    const lastRow = Math.min(DRAWING_HEIGHT - 1, y + 1);
+    for (let x = 0; x < DRAWING_WIDTH; x++) {
+      const firstColumn = Math.max(0, x - SOFT_SIDE);
+      const lastColumn = Math.min(DRAWING_WIDTH - 1, x + SOFT_SIDE);
+      let total = 0;
+      for (let row = firstRow; row <= lastRow; row++) {
+        for (let column = firstColumn; column <= lastColumn; column++) {
+          total += light[row * DRAWING_WIDTH + column];
+        }
       }
-      for (const column of getNeighbors(x)) {
-        total += light[row * DRAWING_WIDTH + column];
-        count++;
-      }
+      const count = (lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
+      softened[y * DRAWING_WIDTH + x] = total / count;
     }
-    return total / count;
-  });
+  }
+  return softened;
 }
 
 function createShadow(pixels: Uint8ClampedArray): Uint8Array {

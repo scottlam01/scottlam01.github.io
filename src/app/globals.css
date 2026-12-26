@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* The site's main colors. Gold marks things you can click, purple is only for mood. */
-@theme inline {
+/* The site's main colors. Gold marks things you can click, purple is only for mood. Not
+   inline, so that a section can brighten a color for its own text. */
+@theme {
   --color-black: #07060a;
   --color-raised: #16131f;
   --color-raised-2: #1e1a2a;
@@ -9,6 +10,7 @@
   --color-line-strong: #3b3449;
   --color-ink-faint: #6f6880;
   --color-ink-soft: #b0a8bd;
+  --color-ink-bright: #d3ccdd;
   --color-ink: #f3eee3;
 
   --color-gold-950: #1c150a;
@@ -31,9 +33,12 @@
   --color-success: #5fd39a;
   --color-warning: #f59f4c;
   --color-danger: #f2667a;
+}
 
+@theme inline {
   --font-sans: var(--font-space-grotesk);
   --font-display: var(--font-bebas-neue);
+  --font-pixel: var(--font-jersey);
 }
 
 html {
@@ -117,9 +122,42 @@ html:not([data-intro='done']) [data-site-header] {
     var(--color-black);
 }
 
+/* The street goes on below the hero. There its sidewalk breaks up, and the sky shows through. The
+   words of the About section start where most of it is gone. */
+:root {
+  --street-below: 96px;
+}
+
+@media (width >= 1024px) {
+  :root {
+    --street-below: 200px;
+  }
+}
+
+.hero {
+  clip-path: inset(0 0 calc(-1 * var(--street-below)));
+}
+
+.hero-street {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% + var(--street-below));
+}
+
+/* The words on the wet sidewalk are a bit lighter and have a soft dark edge, so that they stay
+   readable without a shade across the street */
+.hero[data-street] .on-street {
+  --color-ink-soft: var(--color-ink-bright);
+  text-shadow:
+    0 0 2px var(--color-black),
+    0 1px 10px var(--color-black);
+}
+
 /* Keep the intro above the header and the rest of the page */
 html:not([data-intro='done']) .hero {
   z-index: 20;
+  clip-path: inset(0);
 }
 
 /* How strongly the spotlight shows on the name. Registered so that it can fade. */
@@ -129,11 +167,11 @@ html:not([data-intro='done']) .hero {
   initial-value: 1;
 }
 
-/* A little gold light from above, behind the name */
+/* A little light from the lamp above, behind the name */
 .hero-glow {
   background: radial-gradient(
     60% 45% at 50% 0,
-    color-mix(in srgb, var(--color-gold-700) 25%, transparent),
+    color-mix(in srgb, var(--color-purple-400) 12%, transparent),
     transparent 75%
   );
   transition: opacity 1200ms ease;
@@ -143,14 +181,20 @@ html:not([data-intro='done']) .hero {
   container-type: inline-size;
 }
 
-/* The name on two centered lines, as large as fits. 2.66 is how many times wider "Scott" is than its
-   letters are tall, and 4.7 is the same for the whole name. */
+/* The name in pixel letters on two centered lines, as large as fits. --dot is one pixel of the
+   letters. "Scott" is 36 of them wide and the whole name 66. */
 .hero-name {
   --side-space: 20px;
   --beam-width: max(15cqw, 110px);
+  --dot-room: min(calc((100cqw - 2 * var(--side-space)) / 36), 1.8svh);
+  --dot: var(--dot-room);
+  --depth: calc(var(--dot) / 2);
   padding: 60px var(--side-space) 0;
-  font-size: min(calc((100cqw - 2 * var(--side-space)) / 2.66), 24svh);
-  line-height: 0.86;
+  font-family: var(--font-pixel);
+  /* The font draws its pixels at 3/56 of its size */
+  font-size: calc(var(--dot) * 56 / 3);
+  /* Ten rows for the letters, one above them, and one below for their dark side */
+  line-height: calc(12 * var(--dot));
   text-align: center;
   white-space: nowrap;
   transition:
@@ -158,17 +202,39 @@ html:not([data-intro='done']) .hero {
     --beam 900ms ease;
 }
 
+/* Whole screen pixels keep the edges of the letters sharp */
+@supports (width: round(down, 1px, 1px)) {
+  .hero-name {
+    --dot: round(down, var(--dot-room), 1px);
+    --depth: round(up, calc(var(--dot) / 2), 1px);
+  }
+}
+
+/* A dark edge and a soft shade lift the name off the street. It waits until the letters lie still,
+   because it is slow to draw while they move. */
+html[data-intro='done'] .hero-name {
+  filter: drop-shadow(0 2px 1px rgb(7 6 10 / 0.75)) drop-shadow(0 4px 18px rgb(7 6 10 / 0.6));
+}
+
 .hero-name-word {
   display: block;
+}
+
+.hero-name-word + .hero-name-word {
+  margin-top: var(--dot);
 }
 
 /* One line from large screens up */
 @media (width >= 900px) {
   .hero-name {
     --side-space: 32px;
-    padding-top: 52px;
-    font-size: min(calc((100cqw - 2 * var(--side-space)) / 4.7), 52svh);
-    line-height: 1;
+    padding-top: 60px;
+    /* As wide as the screen, but not so tall that it covers the shop signs. create-street.ts tells
+       where they hang. */
+    --dot-room: min(
+      calc((100cqw - 2 * var(--side-space)) / 66),
+      calc((var(--signs-top, 100svh) - 84px) / 12)
+    );
   }
 
   .hero-name-word {
@@ -176,19 +242,39 @@ html:not([data-intro='done']) .hero {
   }
 
   .hero-name-word + .hero-name-word {
-    margin-left: 0.24em;
+    margin-top: 0;
+    margin-left: calc(3 * var(--dot));
   }
 }
 
-/* Gold at the top, see-through at the bottom, and warm where the spotlight crosses. The picture
-   is as wide as the screen and each letter shows its own part, so the light lines up. The
-   padding makes room for the whole letter, because the lines are closer than the letters. */
+/* One pixel letter with a dark side to the right and below. The bottom rows fade out, so that the
+   street shows through. */
 .hero-letter {
+  position: relative;
+  isolation: isolate;
   display: inline-block;
-  margin: -0.07em -0.035em -0.07em 0;
-  padding: 0.07em 0;
   transform-origin: 50% 100%;
   color: transparent;
+  text-shadow:
+    var(--depth) 0 var(--color-gold-700),
+    0 var(--depth) var(--color-gold-700),
+    var(--depth) var(--depth) var(--color-gold-700);
+  mask-image: linear-gradient(
+    #000 calc(5 * var(--dot)),
+    rgb(0 0 0 / 0.8) calc(7.5 * var(--dot)),
+    rgb(0 0 0 / 0.18) calc(11 * var(--dot)),
+    transparent
+  );
+}
+
+/* The front of the letter: gold, darker toward the bottom, and warm where the spotlight crosses.
+   The picture is as wide as the screen and each letter shows its own part, so that the light
+   lines up. */
+.hero-letter::before {
+  content: attr(data-letter);
+  position: absolute;
+  inset: 0;
+  text-shadow: none;
   background-image:
     radial-gradient(
       ellipse var(--beam-width) 105% at 50% 100%,
@@ -198,12 +284,11 @@ html:not([data-intro='done']) .hero {
       transparent
     ),
     linear-gradient(
-      #fff0c4 14%,
-      var(--color-gold-300) 30%,
-      var(--color-gold) 44%,
-      rgb(229 181 68 / 0.44) 62%,
-      rgb(229 181 68 / 0.14) 78%,
-      rgb(229 181 68 / 0.04) 90%
+      #fff0c4 calc(2 * var(--dot)),
+      var(--color-gold-200) calc(3 * var(--dot)),
+      var(--color-gold-300) calc(4.5 * var(--dot)),
+      var(--color-gold) calc(7 * var(--dot)),
+      var(--color-gold-500) calc(11 * var(--dot))
     );
   background-position: calc(-1 * var(--letter-left, 0px)) 0;
   background-size: 100cqw 100%;
@@ -307,7 +392,7 @@ html:not([data-intro='done']) .hero-letter {
    tilt-panel.tsx turns each text towards the mouse. The words are brighter than usual and have a
    soft dark edge, so that they stay readable without a background. */
 .tilt-panel {
-  --color-ink-soft: #d3ccdd;
+  --color-ink-soft: var(--color-ink-bright);
   text-shadow:
     0 0 2px var(--color-black),
     0 1px 10px var(--color-black);
@@ -332,12 +417,12 @@ html:not([data-intro='done']) .hero-letter {
   --tallest-screen: max(100lvh, 100dvh);
   --bar-room: calc(var(--tallest-screen) - 100svh);
   position: relative;
-  isolation: isolate;
   /* Some parts are as wide as the screen, which includes the scrollbar */
   overflow-x: clip;
 }
 
-/* The soft light shows where WebGL is missing */
+/* The soft light shows where WebGL is missing. It lies behind the whole page, so that the
+   street can go on between the sky and the words. */
 .sky-backdrop {
   position: absolute;
   inset: 0;
@@ -349,17 +434,23 @@ html:not([data-intro='done']) .hero-letter {
   );
 }
 
-/* Fades the sky into the sections above and below */
+/* Fades the sky into the sections above and below. It is bright right away where the street breaks
+   up. */
 .sky-backdrop::after {
+  --above: var(--color-black);
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    var(--color-black),
+    var(--above),
     transparent 140px,
     transparent calc(100% - 180px),
     var(--color-black)
   );
+}
+
+main:has([data-street]) .sky-backdrop::after {
+  --above: transparent;
 }
 
 /* Hidden until its pictures have loaded */
@@ -376,9 +467,10 @@ html:not([data-intro='done']) .hero-letter {
   opacity: 1;
 }
 
-/* Keeps the sky dark behind the skills, as dark as the projects end. The two shades melt into each
-   other in 64px, below the room of the browser bars. If they only touched, a line would show between them on screens where an
-   edge falls between two pixels. Together these steps are as dark as one shade. */
+/* Keeps the sky dark behind the skills, as dark as the projects end. The two shades melt into
+   each other in 64px, below the room of the browser bars. If they only touched, a line would
+   show between them on screens where an edge falls between two pixels. Together these steps
+   are as dark as one shade. */
 .skills-over-sky {
   position: relative;
 }
@@ -456,15 +548,23 @@ html:not([data-intro='done']) .hero-letter {
 /* ---------- Sky behind the About section ----------
    The sky is darker behind the words */
 .about-over-sky::before {
+  /* How much of the shade shows at the top */
+  --first: #000;
   --dark: var(--color-black);
+  --top: var(--dark);
   --shade: color-mix(in srgb, var(--dark) 80%, transparent);
   content: '';
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: linear-gradient(var(--dark), transparent 26%), var(--shade);
-  mask-image: linear-gradient(#000 92%, transparent);
+  background: linear-gradient(var(--top), transparent 26%), var(--shade);
+  mask-image: linear-gradient(var(--first), #000 var(--street-below), #000 92%, transparent);
   pointer-events: none;
+}
+
+main:has([data-street]) .about-over-sky::before {
+  --first: transparent;
+  --top: transparent;
 }
 
 /* Only darker behind the words at both sides, so that the sky stays bright behind the badge */
@@ -472,7 +572,7 @@ html:not([data-intro='done']) .hero-letter {
   .about-over-sky::before {
     --shade: color-mix(in srgb, var(--dark) 66%, transparent);
     background:
-      linear-gradient(var(--dark), transparent 26%),
+      linear-gradient(var(--top), transparent 26%),
       linear-gradient(
         90deg,
         var(--shade) calc(50% - 330px),
@@ -480,7 +580,7 @@ html:not([data-intro='done']) .hero-letter {
         transparent calc(50% + 90px),
         var(--shade) calc(50% + 330px)
       );
-    mask-image: linear-gradient(#000 66%, transparent);
+    mask-image: linear-gradient(var(--first), #000 var(--street-below), #000 66%, transparent);
   }
 }
 

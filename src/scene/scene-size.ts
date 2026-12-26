@@ -63,6 +63,8 @@ export interface SceneSize {
   /** The middle of the stage, where he ends up. */
   middleX: number;
   floorY: number;
+  /** The first row below the name. */
+  nameBottomY: number;
   /** Walking drawings from where he starts, out of sight, to the middle. */
   paceCount: number;
   /** How far past the middle he walks at first, in pixels. */
@@ -144,6 +146,7 @@ export function createSceneSize(
     burstScale: Math.max(1, furthestDistance / BURST_DESIGN_REACH),
     middleX,
     floorY,
+    nameBottomY: EDGE_PADDING + Math.ceil(textGap.top / pixelSize),
     paceCount,
     overshoot,
   };
