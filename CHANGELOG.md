@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
 ### Added
 
 - A street at night appears behind me when I land in the intro. Signs and windows shine on the wet ground, it rains, and a violet street lamp stands behind me.
