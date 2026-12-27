@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-26
+
 ### Added
 
 - You can pick skills in "What I work with", and a message about them is already written for you. You can change every word before you send it, or clear it and write your own.
