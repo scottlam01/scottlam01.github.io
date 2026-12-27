@@ -30,7 +30,6 @@ import {
   drawCurtainTear,
   drawFlyer,
   drawFlyerShadow,
-  drawTrail,
   getFlyerFrameIndex,
   getFlyerX,
 } from './layers/flight';
@@ -56,6 +55,8 @@ import { createPixelGrid } from './pixel-grid';
 import type { SceneSize } from './scene-size';
 import { createSceneSize } from './scene-size';
 import { createScrollWatch } from '../scroll/scroll-watch';
+import type { AuraSprite } from '../sky/aura-sprite';
+import { createAuraSprite, FLYER_CUT } from '../sky/aura-sprite';
 import { createPace } from '../spiral/pace';
 import { createStreet, WHOLE_STREET } from '../street/create-street';
 import type { StreetView } from '../street/street-painter';
@@ -154,6 +155,8 @@ export interface Scene {
   hide(): void;
   isHidden(): boolean;
   setPaused(isPaused: boolean): void;
+  /** How fast the intro plays. 1 is its own speed. */
+  setSpeed(speed: number): void;
   destroy(): void;
 }
 
@@ -166,6 +169,7 @@ interface SceneArt {
   beamPainter: BeamPainter;
   silhouette: Silhouette;
   bloom: Bloom;
+  flyer: AuraSprite;
 }
 
 // What depends on the size of the stage
@@ -205,6 +209,7 @@ export function createScene({
   let mode: 'hidden' | 'intro' | 'finished' = 'hidden';
   // The time in animation frames
   let frame = 0;
+  let speed = 1;
   let handDrawnAt: number | null = null;
   // The last draw: which idle drawing it shows, or null for another one, and if the burst canvas
   // was all black
@@ -246,6 +251,7 @@ export function createScene({
       beamPainter: createBeamPainter(),
       silhouette: createSilhouette(),
       bloom: createBloom(),
+      flyer: createAuraSprite(sprites.flyer.image, FLYER_CUT),
     };
 
     // The finished scene may already be waiting for the art, so draw it now
@@ -327,7 +333,7 @@ export function createScene({
   // ---------- The clock ----------
 
   function tick(_time: number, deltaTimeMs: number) {
-    frame += deltaTimeMs / FRAME_DURATION_MS;
+    frame += (deltaTimeMs / FRAME_DURATION_MS) * speed;
     // Leaving out draws only helps during a scroll, so only judge it there
     if (mode === 'finished' && scroll.isScrolling()) {
       pace.update(deltaTimeMs / 1000);
@@ -504,11 +510,6 @@ export function createScene({
       });
     }
 
-    // 4. The trail stays for a while after he has left the screen
-    drawTrail(characterGrid, size, flightTime);
-    if (isFlying) {
-      drawFlyer(characterGrid, size, sprites.flyer, flightTime);
-    }
     // While he only stands there, his canvas stays the same for many frames
     const idleDrawing =
       time < timeline.standing ? null : getIdleActor(timeline, time, eyes).drawing;
@@ -517,6 +518,9 @@ export function createScene({
     }
     idleDrawnAs = idleDrawing;
     contexts.character.putImageData(characterGrid.imageData, 0, 0);
+    if (isFlying) {
+      drawFlyer(contexts.character, size, sceneArt.flyer, flightTime);
+    }
     if (isWalking) {
       drawLightOnCharacter(contexts.character, size, timeline, time);
     }
@@ -669,6 +673,10 @@ export function createScene({
       if (isNew && isPaused) {
         drawScene();
       }
+    },
+
+    setSpeed(newSpeed) {
+      speed = newSpeed;
     },
 
     destroy() {

@@ -37,14 +37,13 @@ void main() {
   gl_Position = vec4(vec2(across, y) * scale + middle * w, depth * 0.1 * w, w);
 }`;
 
-/** Paints a card: the picture with round corners and a shadow, darker and softer far away. */
+/** Paints a card: the picture and a shadow, darker and softer far away. */
 export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec2 spot;
 in float far;
 uniform sampler2D picture;
 uniform float aspect;
-uniform float roundness;
 uniform vec3 fade;
 out vec4 color;
 
@@ -62,8 +61,8 @@ const vec3 SHADOW = vec3(0.02, 0.01, 0.04);
 // How far a spot is outside the edge of the card, in card heights. Spots inside are below 0.
 float getOutside(vec2 spot) {
   vec2 fromMiddle = abs(spot - 0.5) * vec2(aspect, 1.0);
-  vec2 past = fromMiddle - vec2(aspect, 1.0) * 0.5 + roundness;
-  return length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - roundness;
+  vec2 past = fromMiddle - vec2(aspect, 1.0) * 0.5;
+  return length(max(past, 0.0)) + min(max(past.x, past.y), 0.0);
 }
 
 void main() {
@@ -108,7 +107,7 @@ void main() {
     * (fade.z > 0.0 ? smoothstep(0.0, fade.z, gl_FragCoord.x) : 1.0);
   color = (vec4(paint, 1.0) * inside + vec4(SHADOW, 1.0) * shadow) * ends;
 
-  // The empty corners must not cover the part of the card behind them
+  // The empty room around a card must not cover the part of the card behind them
   if (inside + shadow == 0.0) {
     discard;
   }

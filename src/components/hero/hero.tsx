@@ -6,6 +6,7 @@ import { ChevronDown, Pause, Play } from 'lucide-react';
 import type { Scene } from '../../scene/create-scene';
 import { Countdown } from '../intro/countdown';
 import { Entrance } from '../intro/entrance';
+import { FastForward } from '../intro/fast-forward';
 import { SkipButton } from '../intro/skip-button';
 import { useIntro } from '../intro/use-intro';
 import { HeroStage } from './hero-stage';
@@ -36,7 +37,7 @@ export function Hero(): ReactNode {
   const roleRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
-  const { step, countdownNumber, start, skip, replay } = useIntro({
+  const { step, countdownNumber, start, skip, setFast, replay } = useIntro({
     scene,
     introRef,
     headlineRef,
@@ -95,7 +96,8 @@ export function Hero(): ReactNode {
       <div ref={introRef}>
         {isEntrance && <Entrance isLit={step === 'starting'} onStart={start} />}
         {step === 'countdown' && <Countdown currentNumber={countdownNumber} />}
-        {(step === 'countdown' || step === 'scene') && <SkipButton onSkip={skip} />}
+        {!isDone && !isEntrance && <FastForward onChange={setFast} />}
+        {!isDone && <SkipButton takesFocus={!isEntrance} onSkip={skip} />}
       </div>
 
       {isDone && (

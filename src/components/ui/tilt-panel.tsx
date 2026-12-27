@@ -15,7 +15,7 @@ export interface TiltPanelProps {
   children: ReactNode;
 }
 
-/** Text that turns to face the mouse. globals.css keeps it readable on the sky. */
+/** Text on clear glass that turns to face the mouse. */
 export function TiltPanel({ children }: TiltPanelProps): ReactNode {
   const roomRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ export function TiltPanel({ children }: TiltPanelProps): ReactNode {
 
   return (
     <div ref={roomRef} className="tilt-room">
-      <div ref={panelRef} className="tilt-panel">
+      <div ref={panelRef} className="tilt-panel glass">
         {children}
       </div>
     </div>

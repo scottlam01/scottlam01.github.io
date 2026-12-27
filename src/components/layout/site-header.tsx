@@ -23,6 +23,9 @@ export function SiteHeader(): ReactNode {
         <a href="#skills" className="text-link inline-flex h-11 min-w-11 items-center justify-center">
           Skills
         </a>
+        <a href="#contact" className="text-link inline-flex h-11 min-w-11 items-center justify-center">
+          Contact
+        </a>
       </nav>
     </header>
   );

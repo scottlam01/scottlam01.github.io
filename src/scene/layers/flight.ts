@@ -1,14 +1,6 @@
 import type { Silhouette } from '../canvas-tools';
 import { drawSoftCopy } from '../canvas-tools';
-import {
-  BLACK,
-  BRIGHT_WINE,
-  CLEAR,
-  DEEP_WINE,
-  GOLD,
-  PALE_WINE,
-  SHADOW_COLOR,
-} from '../colors';
+import { BLACK, CLEAR, PALE_WINE, SHADOW_COLOR } from '../colors';
 import {
   FLIGHT_HEIGHT,
   FLYER_FRAME_COUNT,
@@ -16,21 +8,15 @@ import {
   FLYER_FRAME_SIZE,
 } from '../constants';
 import type { PixelGrid } from '../pixel-grid';
-import { setPixel } from '../pixel-grid';
 import { noise } from '../random';
 import type { SceneSize } from '../scene-size';
 import type { Sprite } from '../sprites';
-import { stampSprite } from '../sprites';
-import { FLIGHT_LENGTH, TEAR_LENGTH, TRAIL_FADE } from '../timeline';
+import type { AuraSprite } from '../../sky/aura-sprite';
+import { FLYER_CUT } from '../../sky/aura-sprite';
+import { FLIGHT_LENGTH, TEAR_LENGTH } from '../timeline';
 
 // He flies in a shallow swoop, this much lower in the middle
 const SWOOP_DEPTH = 14;
-
-// The trail: rows of brush strokes above and below him
-const TRAIL_HALF_HEIGHT = 19;
-const TRAIL_GAP_SHARE = 0.22;
-const TRAIL_GOLD_SHARE = 0.18;
-const TRAIL_STROKE_LENGTH = 7;
 
 // The torn edge of the curtain: strips of it break up over this distance behind the edge
 const TEAR_WIDTH = 46;
@@ -40,6 +26,9 @@ const LONG_STRIP_SHARE = 0.2;
 const LONG_STRIP_LENGTH = 34;
 
 const HALF_FLYER = FLYER_FRAME_SIZE / 2;
+
+// The orbs turn this far in each frame, and start on both sides of him
+const ORB_TURN = 0.46;
 
 // All times in this file count from the moment he comes in from the right.
 
@@ -95,68 +84,22 @@ export function drawCurtainTear(grid: PixelGrid, size: SceneSize, time: number):
   }
 }
 
-/** Draws the trail behind him: brush strokes that darken and break up as they get older. */
-export function drawTrail(grid: PixelGrid, size: SceneSize, time: number): void {
-  if (time > FLIGHT_LENGTH + TRAIL_FADE) {
-    return;
-  }
-
-  const flyerX = getFlyerX(size, time);
-  for (let row = -TRAIL_HALF_HEIGHT; row <= TRAIL_HALF_HEIGHT; row++) {
-    // Leave some rows out, so it looks like separate strokes
-    if (noise(row, 5) < TRAIL_GAP_SHARE) {
-      continue;
-    }
-
-    // Rows near the middle last longer
-    const lifetime = 1.5 + 5 * noise(row, 3) ** 1.5 * (1 - Math.abs(row) / 26);
-    const isGold = noise(row, 8) > 1 - TRAIL_GOLD_SHARE;
-    const start = Math.max(0, Math.ceil(flyerX + 16 + 26 * noise(row, 11)));
-    for (let x = start; x < size.width; x++) {
-      // The further behind him, the longer ago this pixel was painted
-      const passedAt =
-        ((size.width + HALF_FLYER - x) / (size.width + FLYER_FRAME_SIZE)) * FLIGHT_LENGTH;
-      const age = (time - passedAt) / lifetime;
-      if (age > 1) {
-        break;
-      }
-
-      // Short pieces drop out one by one as the stroke gets older
-      const piece = Math.floor((x + 7 * noise(row, 2)) / TRAIL_STROKE_LENGTH);
-      if (noise(row, piece) < age * 1.05) {
-        continue;
-      }
-
-      // Pale when fresh, then darker
-      let color = DEEP_WINE;
-      if (isGold) {
-        color = GOLD;
-      } else if (age < 0.22) {
-        color = PALE_WINE;
-      } else if (age < 0.6) {
-        color = BRIGHT_WINE;
-      }
-      setPixel(grid, x, getFlyerY(size, x) + row, color);
-    }
-  }
-}
-
-/** Draws the flying character. */
+/** Draws the flying character with his glow and the two orbs around him. */
 export function drawFlyer(
-  grid: PixelGrid,
+  context: CanvasRenderingContext2D,
   size: SceneSize,
-  flyer: Sprite,
+  flyer: AuraSprite,
   time: number,
 ): void {
   const flyerX = getFlyerX(size, time);
-  const frame = {
+  const { left, top, width, height } = FLYER_CUT;
+  flyer.draw(context, {
     index: getFlyerFrameIndex(time),
-    width: FLYER_FRAME_SIZE,
-    height: FLYER_FRAME_SIZE,
-  };
-  const left = Math.round(flyerX) - HALF_FLYER;
-  const top = Math.round(getFlyerY(size, flyerX)) - HALF_FLYER;
-  stampSprite(grid, flyer, frame, left, top);
+    x: flyerX - HALF_FLYER + left + width / 2,
+    y: getFlyerY(size, flyerX) - HALF_FLYER + top + height / 2,
+    turn: time * ORB_TURN,
+    isMirrored: false,
+  });
 }
 
 /** Draws his shadow on the curtain as he flies past it. */

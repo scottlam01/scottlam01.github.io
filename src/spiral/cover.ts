@@ -1,8 +1,7 @@
-import { CARD_ASPECT, CORNER, projectCardSpot, STEP_ANGLE } from './shape';
+import { projectCardSpot, STEP_ANGLE } from './shape';
 
-// How many steps the outline takes along each edge and around each corner of a card
+// How many steps the outline takes along each edge of a card
 const EDGE_STEPS = 10;
-const CORNER_STEPS = 4;
 
 // Something in the middle can glow past its box by this much of the width and height of the box
 const GLOW_ROOM = 0.5;
@@ -77,32 +76,17 @@ function getEdges({ width, height }: MiddleBox) {
   };
 }
 
-// Walks around a card with round corners, clockwise from the top left. Both numbers go from 0 to 1.
+// Walks around a card, clockwise from the top left. Both numbers go from 0 to 1. The edges bend, so
+// they need points of their own.
 function getOutline(): Array<{ across: number; down: number }> {
-  const cornerWidth = CORNER / CARD_ASPECT;
   const corners = [
-    { across: cornerWidth, down: CORNER, angle: Math.PI },
-    { across: 1 - cornerWidth, down: CORNER, angle: 1.5 * Math.PI },
-    { across: 1 - cornerWidth, down: 1 - CORNER, angle: 0 },
-    { across: cornerWidth, down: 1 - CORNER, angle: 0.5 * Math.PI },
+    { across: 0, down: 0 },
+    { across: 1, down: 0 },
+    { across: 1, down: 1 },
+    { across: 0, down: 1 },
   ];
-  const turns = corners.flatMap((corner) =>
-    Array.from({ length: CORNER_STEPS + 1 }, (_, step) => {
-      const angle = corner.angle + (step / CORNER_STEPS) * 0.5 * Math.PI;
-      return {
-        across: corner.across + Math.cos(angle) * cornerWidth,
-        down: corner.down + Math.sin(angle) * CORNER,
-      };
-    }),
-  );
-
-  // The edges between the corners bend too, so they need points of their own
-  return turns.flatMap((from, index) => {
-    const isEdge = index % (CORNER_STEPS + 1) === CORNER_STEPS;
-    if (!isEdge) {
-      return [from];
-    }
-    const to = turns[(index + 1) % turns.length];
+  return corners.flatMap((from, index) => {
+    const to = corners[(index + 1) % corners.length];
     return Array.from({ length: EDGE_STEPS }, (_, step) => ({
       across: from.across + ((to.across - from.across) * step) / EDGE_STEPS,
       down: from.down + ((to.down - from.down) * step) / EDGE_STEPS,

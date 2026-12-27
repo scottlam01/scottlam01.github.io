@@ -58,6 +58,11 @@ export function startSmoothScroll(): () => void {
       if (document.documentElement.dataset.intro !== 'done') {
         return false;
       }
+      // Long words in a text field scroll in the field
+      const { target } = event;
+      if (target instanceof HTMLTextAreaElement && target.scrollHeight > target.clientHeight) {
+        return false;
+      }
       const isStep =
         event instanceof WheelEvent &&
         !event.ctrlKey &&
@@ -183,6 +188,8 @@ export function scrollPage(top: number, behavior: 'instant' | 'smooth'): void {
   if (lenis) {
     // Otherwise a glide that is still going on would carry the page away again
     waiting = 0;
+    // The page may have just changed its height
+    lenis.resize();
     lenis.scrollTo(top, { immediate: behavior === 'instant' });
   } else {
     window.scrollTo({ top, behavior });

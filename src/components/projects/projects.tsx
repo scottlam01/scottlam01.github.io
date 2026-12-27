@@ -58,6 +58,11 @@ export function Projects(): ReactNode {
         progressRef.current = progress;
       },
       onProjectChange: setFrontIndex,
+      // The same page as the first link under the words
+      onOpen: (index) => {
+        const { liveUrl, codeUrl } = projects[index];
+        window.location.assign(liveUrl ?? codeUrl);
+      },
       onVisibleChange: setHasSpiral,
     });
     spiralRef.current = spiral;

@@ -27,7 +27,7 @@ const LETTER_SPEED = 0.18;
 
 // Without JavaScript nothing can start the intro, so show the finished page
 const NO_SCRIPT_STYLES = `
-  [data-entrance] { display: none !important; }
+  [data-entrance], [data-skip-intro] { display: none !important; }
   html { overflow: visible !important; }
   [data-hero] { z-index: auto !important; }
   [data-site-header], [data-hero-text], [data-hero-text] * {

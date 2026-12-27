@@ -56,7 +56,7 @@ const PARTING_CLOSES = 170;
 
 // A mote picks its side this long before he reaches it. Where it is at this frame, just before
 // he gets to most of them, tells when that will be.
-const MEETING_FRAME = FLIGHT_STARTS + 4.5;
+const MEETING_FRAME = FLIGHT_STARTS + 6.5;
 const PICKS_SIDE_BEFORE = 2.5;
 
 // Once he has passed, the wake pulls the motes near his path along and makes them curl

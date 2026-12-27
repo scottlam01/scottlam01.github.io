@@ -17,6 +17,10 @@ const LIT_DURATION = 0.26;
 const COUNTDOWN_START = 3;
 const COUNTDOWN_NUMBER_DURATION = 0.9;
 
+// How much faster the intro plays while the visitor holds it. Any faster, and the numbers of the
+// countdown would flash more than three times a second.
+const FAST_SPEED = 2.5;
+
 /**
  * The steps of the intro:
  *
@@ -73,6 +77,8 @@ export interface Intro {
   start: () => void;
   /** Jumps to the finished page. */
   skip: () => void;
+  /** Plays the intro faster, or at its own speed again. */
+  setFast: (isFast: boolean) => void;
   /** Goes back to the countdown from the finished page. */
   replay: () => void;
 }
@@ -85,6 +91,7 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions): Int
   const [startedStep, setStartedStep] = useState<IntroStep | null>(null);
   const [countdownNumber, setCountdownNumber] = useState(COUNTDOWN_START);
   const countdownRef = useRef<gsap.core.Timeline | null>(null);
+  const speedRef = useRef(1);
   const shouldMoveFocusRef = useRef(false);
 
   let step: IntroStep = 'entrance';
@@ -133,6 +140,7 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions): Int
       };
       const countdownDuration = COUNTDOWN_START * COUNTDOWN_NUMBER_DURATION;
       countdown.call(playScene, undefined, delay + countdownDuration);
+      countdown.timeScale(speedRef.current);
       countdownRef.current = countdown;
 
       // Start once the pictures and fonts are ready. If the visitor skipped before that, this
@@ -164,6 +172,15 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions): Int
     setStartedStep('starting');
     playCountdown(LIT_DURATION);
   }, [playCountdown]);
+
+  const setFast = useCallback(
+    (isFast: boolean) => {
+      speedRef.current = isFast ? FAST_SPEED : 1;
+      countdownRef.current?.timeScale(speedRef.current);
+      scene?.setSpeed(speedRef.current);
+    },
+    [scene],
+  );
 
   const replay = useCallback(() => {
     scrollPage(0, 'instant');
@@ -246,5 +263,5 @@ export function useIntro({ scene, introRef, headlineRef }: UseIntroOptions): Int
     };
   }, []);
 
-  return { step, countdownNumber, start, skip, replay };
+  return { step, countdownNumber, start, skip, setFast, replay };
 }

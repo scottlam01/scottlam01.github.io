@@ -4,6 +4,8 @@ export interface Profile {
   role: string;
   /** The line under the role on the first screen. */
   focus: string;
+  /** The jobs that Scott wants, under the focus. */
+  lookingFor: string;
   /** The text of the About section. */
   summary: string;
   /** The description for search results. */
@@ -17,6 +19,7 @@ export const profile: Profile = {
   name: 'Scott Lam',
   role: 'Full-stack developer',
   focus: 'Web apps, data and interactive design',
+  lookingFor: 'Open to software and data roles',
   summary:
     'I am a full-stack developer who builds web apps from the database to the interface. I also ' +
     'like building data pipelines that turn large amounts of raw data into answers people can ' +
@@ -39,21 +42,21 @@ export interface QuickFact {
 /** The quick facts, from top to bottom. */
 export const quickFacts: QuickFact[] = [
   {
-    label: 'Based in',
-    value: 'Sacramento area, CA',
-    detail: 'In Granite Bay, just outside of Sacramento.',
+    label: 'Interning at',
+    value: 'Voushify, as a full-stack developer',
+    detail:
+      'At Voushify, I build web interfaces on authenticated APIs, add data validation, and ' +
+      'manage database changes. I shipped 12 merged pull requests in under 6 weeks.',
   },
   {
     label: 'Studied',
-    value: 'Computer Science at CSUMB',
-    detail: 'B.S. in Computer Science, August 2025, cum laude.',
+    value: 'B.S. in Computer Science, cum laude',
+    detail: 'At California State University, Monterey Bay. I graduated in August 2025.',
   },
   {
-    label: 'Interning at',
-    value: 'Voushify, since Oct 2026',
-    detail:
-      'Full-stack developer intern at an early-stage startup. I am building a migration ' +
-      'from a legacy framework to React.',
+    label: 'Based in',
+    value: 'Sacramento area, CA',
+    detail: 'In Granite Bay, just outside of Sacramento.',
   },
   {
     label: 'Interests',
@@ -74,6 +77,10 @@ export interface Project {
   imageSources: string;
   imageAlt: string;
   codeUrl: string;
+  /** The words of the link to the code. Left out when it says "Code". */
+  codeLabel?: string;
+  /** The main skills behind it, by their names in the skills list. */
+  skills: string[];
   /** Left out when the project has no live site. */
   liveUrl?: string;
   /** True for a chart on white, which shows whole instead of cropped. */
@@ -85,8 +92,9 @@ export const projects: Project[] = [
   {
     title: 'EagleView',
     summary:
-      'Compares job demand, salary and cost of living by location, so you can see where your ' +
-      'skills may have the most opportunity.',
+      'Ranks U.S. metro areas for a job by demand, salary and cost of living, so you can see ' +
+      'where your skills may have the most opportunity.',
+    skills: ['React', 'TypeScript', 'Plotly', 'FastAPI', 'PostgreSQL', 'Pandas'],
     image: '/projects/eagleview.webp',
     imageSources: '/projects/eagleview-1200.avif 1200w, /projects/eagleview.avif 1920w',
     imageAlt: 'EagleView dashboard with a ranked list of metros and a salary and demand chart',
@@ -96,7 +104,9 @@ export const projects: Project[] = [
   {
     title: 'Cores',
     summary:
-      'A real-time multiplayer card game that makes trading card games easier to pick up and play.',
+      'A real-time card game for two. I took over a team capstone, fixed effects that vanished ' +
+      'between turns, and added a bot opponent and 30 cards.',
+    skills: ['React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'row-level security', 'Vitest'],
     image: '/projects/cores.webp',
     imageSources: '/projects/cores-1200.avif 1200w, /projects/cores.avif 1920w',
     imageAlt: 'A Cores match showing how to pick and play a card',
@@ -106,12 +116,14 @@ export const projects: Project[] = [
   {
     title: 'Predicting the Next Big Game',
     summary:
-      'A model built on Steam data to find which features go with higher revenue ' +
-      'and better ratings.',
+      'A model that a team of four of us built on Steam data, to find which features go with ' +
+      'higher revenue and better ratings.',
+    skills: ['Python', 'Pandas', 'NumPy', 'scikit-learn'],
     image: '/projects/next-big-game.webp',
     imageSources: '/projects/next-big-game.avif 855w',
     imageAlt: 'Chart from the Steam game revenue analysis',
     codeUrl: 'https://github.com/scottlam01/Predicting-the-Next-Big-Game',
+    codeLabel: 'Write-up',
     isChart: true,
   },
 ];

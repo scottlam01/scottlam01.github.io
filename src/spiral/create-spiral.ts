@@ -29,6 +29,12 @@ const WATCH_TIME = 3;
 // This close to where it should be, in cards, the spiral is sharp again even before it rests
 const ALMOST_THERE = 0.01;
 
+// After the page has rested for this many milliseconds, the nearest card turns to face the visitor
+const REST_TIME = 160;
+
+// A click opens the front card once it is this close to its place, in cards
+const IN_FRONT = 0.1;
+
 // No frame counts as more than this many seconds, so that the cards never jump after a hiccup
 const LONGEST_FRAME = 0.05;
 
@@ -47,6 +53,8 @@ export interface SpiralOptions {
   onProgress: (progress: number) => void;
   /** Runs when another project comes to the front. */
   onProjectChange: (index: number) => void;
+  /** Runs when the front card is clicked. */
+  onOpen: (index: number) => void;
   /** Runs with true once the spiral is on the canvas, and with false if the browser drops it. */
   onVisibleChange: (isVisible: boolean) => void;
 }
@@ -58,7 +66,10 @@ export interface Spiral {
   destroy(): void;
 }
 
-/** Draws the projects as a spiral that turns with the page scroll, a drag or a click. */
+/**
+ * Draws the projects as a spiral that turns with the page scroll, a drag or a click. When the page
+ * rests, a card always faces the visitor.
+ */
 export function createSpiral({
   canvas,
   track,
@@ -67,6 +78,7 @@ export function createSpiral({
   images,
   onProgress,
   onProjectChange,
+  onOpen,
   onVisibleChange,
 }: SpiralOptions): Spiral {
   // Ending this removes the listeners
@@ -75,6 +87,8 @@ export function createSpiral({
 
   const lastProject = images.length - 1;
   let chosenProject = 0;
+  let isPageResting = false;
+  let restTimer = 0;
   const motion: SpiralMotion = createSpiralMotion(getGoal(), images.length);
   let painter: CardPainter | null = null;
   let front: FrontCard = { x: 0, y: 0, height: 1, fadeHeight: 1, fadeLeft: 0 };
@@ -89,7 +103,21 @@ export function createSpiral({
   const loadedPictures = new Set<number>();
 
   function getGoal(): number {
-    return getScrollPosition(track, images.length, chosenProject);
+    const position = getScrollPosition(track, images.length, chosenProject);
+    // Never leave a card turned halfway while the visitor reads
+    const isBetween = position > 0 && position < lastProject;
+    return isPageResting && isBetween ? Math.round(position) : position;
+  }
+
+  function handleScroll() {
+    isPageResting = false;
+    clearTimeout(restTimer);
+    restTimer = window.setTimeout(() => {
+      isPageResting = true;
+      motion.turnGently();
+      requestDraw();
+    }, REST_TIME);
+    requestDraw();
   }
 
   // Brings a project to the front. The page scroll goes along, so that both always agree.
@@ -229,24 +257,44 @@ export function createSpiral({
 
   // ---------- Clicks ----------
 
-  // A click on another card brings it to the front
-  function handleClick(x: number, y: number) {
-    if (!painter) {
-      return;
-    }
+  // Finds the card at a place on the canvas, in CSS pixels
+  function findCard(x: number, y: number): number | undefined {
     const cardHeight = front.height / pixelRatio;
     const clickX = (x - front.x / pixelRatio) / cardHeight;
     const clickY = (front.y / pixelRatio - y) / cardHeight;
 
     // The front card covers the others, so the cards closest to the front go first
     const getDistance = (project: number) => Math.abs(project - motion.position);
-    const clicked = images
+    return images
       .map((_, project) => project)
       .sort((a, b) => getDistance(a) - getDistance(b))
       .find((project) => isInCard(project - motion.position, clickX, clickY));
-    if (clicked !== undefined) {
+  }
+
+  function isInFront(project: number | undefined): project is number {
+    return project !== undefined && Math.abs(project - motion.position) < IN_FRONT;
+  }
+
+  // A click opens the front card, and brings any other card to the front
+  function handleClick(x: number, y: number) {
+    if (!painter) {
+      return;
+    }
+    const clicked = findCard(x, y);
+    if (isInFront(clicked)) {
+      onOpen(clicked);
+    } else if (clicked !== undefined) {
       goTo(clicked);
     }
+  }
+
+  // The hand over the front card shows that it opens
+  function handleHover({ buttons, clientX, clientY }: PointerEvent) {
+    if (buttons !== 0) {
+      return;
+    }
+    const { left, top } = canvas.getBoundingClientRect();
+    canvas.style.cursor = isInFront(findCard(clientX - left, clientY - top)) ? 'pointer' : '';
   }
 
   // ---------- Start ----------
@@ -283,7 +331,8 @@ export function createSpiral({
     onChange: requestDraw,
     onRelease: goTo,
   });
-  window.addEventListener('scroll', requestDraw, { signal, passive: true });
+  canvas.addEventListener('pointermove', handleHover, { signal, passive: true });
+  window.addEventListener('scroll', handleScroll, { signal, passive: true });
 
   const resizeObserver = new ResizeObserver(updateSize);
   resizeObserver.observe(canvas);
@@ -300,6 +349,7 @@ export function createSpiral({
 
     destroy() {
       listening.abort();
+      clearTimeout(restTimer);
       stopDrags();
       resizeObserver.disconnect();
       screenObserver.disconnect();

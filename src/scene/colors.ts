@@ -28,8 +28,6 @@ export function isVisible(color: number): boolean {
 export const CLEAR = 0;
 export const BLACK: number = packColor(7, 6, 10);
 export const BLACK_WINE: number = packColor(13, 4, 9);
-export const DEEP_WINE: number = packColor(124, 35, 64);
-export const BRIGHT_WINE: number = packColor(217, 74, 110);
 export const PALE_WINE: number = packColor(255, 211, 218);
 export const DARK_GOLD: number = packColor(107, 79, 20);
 export const STAGE_GOLD: number = packColor(201, 150, 42);

@@ -31,6 +31,14 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://scottlam01.github.io'),
   title: `${profile.name}, full-stack developer`,
   description: profile.intro,
+  // The picture for shared links is opengraph-image.jpg, beside this file
+  openGraph: {
+    type: 'website',
+    url: '/',
+    title: `${profile.name}, full-stack developer`,
+    description: profile.intro,
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 /** Wraps the page with its fonts, and the script for returning visitors. */

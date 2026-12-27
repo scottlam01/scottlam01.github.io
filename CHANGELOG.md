@@ -4,6 +4,26 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- You can pick skills in "What I work with", and a message about them is already written for you. You can change every word before you send it, or clear it and write your own.
+- The page ends like a chat: I ask a question in one bubble, and your message is the answer in the other. The top menu links to it.
+- When you send your message, the form turns into a sent bubble and I answer right away. If it can't go out, the bubble shakes and the form opens again with all your words.
+- The skills you pick fly from their buttons into the message.
+- You can skip the intro before it starts, not only while it runs. Hold the screen or the right arrow key to play it faster.
+- I stand on the skills panel. When you scroll on, I take off, fly over to the message and land softly on it.
+- Every project shows the main skills behind it.
+- A link to the site shows a picture of the street when you share it.
+- The first screen says which jobs I'm looking for.
+
+### Changed
+
+- When I fly, I have the same glow and the same two orbs as above the projects, and my hair moves in the wind.
+- Quick facts show my internship and degree without a click.
+- The projects say more about what I did. The link of "Predicting the Next Big Game" now says "Write-up", because its code isn't public.
+- About me, Quick facts, the projects, the skills and the chat stand on thin clear glass, so they are easier to read. The sky goes on to the end of the page.
+- The project pictures are larger, with square corners. A card always turns to face you when you stop scrolling, and a click on it opens the project.
+
 ## [0.11.0] - 2026-12-26
 
 ### Added

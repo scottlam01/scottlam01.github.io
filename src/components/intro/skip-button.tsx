@@ -7,28 +7,33 @@ import { SkipForward } from 'lucide-react';
 // Focus moves here on its own, and some phones would draw the gold ring for that. So touch screens
 // don't get the ring.
 const SKIP_BUTTON_CLASS =
-  'fixed right-5 bottom-5 inline-flex h-12 cursor-pointer items-center gap-2 rounded-[10px] ' +
-  'border border-ink-soft/60 bg-raised px-5 font-medium text-ink transition-colors ' +
-  'hover:border-gold hover:text-gold md:right-8 md:bottom-8 pointer-coarse:outline-none';
+  'skip-intro fixed z-20 right-5 bottom-5 inline-flex h-12 cursor-pointer items-center gap-2 ' +
+  'rounded-[10px] border border-ink-soft/60 bg-raised px-5 font-medium text-ink ' +
+  'transition-colors hover:border-gold hover:text-gold md:right-8 md:bottom-8 pointer-coarse:outline-none';
 
 const ICON_SIZE = 18;
 
 export interface SkipButtonProps {
+  /** True once the intro runs, because the entrance button that had the focus is gone then. */
+  takesFocus: boolean;
   onSkip: () => void;
 }
 
-/** Ends the intro. It takes focus when it appears, because the entrance button is gone then. */
-export function SkipButton({ onSkip }: SkipButtonProps): ReactNode {
+/** Goes straight to the finished page, before the intro starts or while it runs. */
+export function SkipButton({ takesFocus, onSkip }: SkipButtonProps): ReactNode {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    buttonRef.current?.focus({ preventScroll: true });
-  }, []);
+    if (takesFocus) {
+      buttonRef.current?.focus({ preventScroll: true });
+    }
+  }, [takesFocus]);
 
   return (
     <button
       ref={buttonRef}
       type="button"
+      data-skip-intro
       onClick={onSkip}
       className={SKIP_BUTTON_CLASS}
     >

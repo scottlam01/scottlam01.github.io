@@ -49,9 +49,9 @@ export const BOX_HALF_WIDTH = 34;
 /** The width and height of one flying drawing. */
 export const FLYER_FRAME_SIZE = 128;
 /** How many drawings the flight has. */
-export const FLYER_FRAME_COUNT = 3;
+export const FLYER_FRAME_COUNT = 6;
 /** How many flying drawings go by in each frame. */
-export const FLYER_FRAME_RATE = 1.2;
+export const FLYER_FRAME_RATE = 1;
 
 /** The lowest row of the flying drawings. */
 export const FLYER_LOWEST_ROW = 96;

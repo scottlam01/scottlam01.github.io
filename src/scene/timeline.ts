@@ -43,12 +43,10 @@ export const HAND_GONE: number = HAND_BREAKS_UP + 1;
 // The flight
 /** He flies in once the light of the snap is gone. Everything after this moves along with it. */
 export const FLIGHT_STARTS: number = SNAP + 6.5;
-/** The last of the dust is gone. */
-export const DUST_GONE: number = FLIGHT_STARTS + 29.5;
 /** How long he takes to cross the screen. */
-export const FLIGHT_LENGTH = 13;
-/** How long each part of his trail stays. */
-export const TRAIL_FADE = 7;
+export const FLIGHT_LENGTH = 19;
+/** The last of the dust is gone. */
+export const DUST_GONE: number = FLIGHT_STARTS + FLIGHT_LENGTH + 16.5;
 /** How long the curtain tears. It goes on for a while after he has left the screen. */
 export const TEAR_LENGTH: number = FLIGHT_LENGTH + 8;
 

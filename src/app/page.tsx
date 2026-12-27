@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { About } from '../components/about/about';
 import { Contact } from '../components/contact/contact';
+import { PickedSkillsProvider } from '../components/contact/picked-skills';
 import { Hero } from '../components/hero/hero';
 import { SiteHeader } from '../components/layout/site-header';
 import { Projects } from '../components/projects/projects';
@@ -14,12 +15,18 @@ export default function Home(): ReactNode {
       <SiteHeader />
       <main>
         <Hero />
-        <SkyArea>
-          <About />
-          <Projects />
-          <Skills />
-        </SkyArea>
-        <Contact />
+        {/* The letter at the end starts with the skills that were picked above it */}
+        <PickedSkillsProvider>
+          <SkyArea>
+            <About />
+            <Projects />
+            {/* One shade lies behind both, so no line shows between them */}
+            <div className="dark-sky">
+              <Skills />
+              <Contact />
+            </div>
+          </SkyArea>
+        </PickedSkillsProvider>
       </main>
     </>
   );

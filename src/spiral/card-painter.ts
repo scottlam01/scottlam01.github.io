@@ -3,7 +3,6 @@ import { FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
 import {
   CARD_ANGLE,
   CARD_ASPECT,
-  CORNER,
   EYE_DISTANCE,
   FRONT_TILT,
   LEAN,
@@ -75,7 +74,6 @@ export function createCardPainter(
   gl.uniform1f(findUniform('frontTilt'), FRONT_TILT);
   gl.uniform1f(findUniform('lean'), LEAN);
   gl.uniform1f(findUniform('aspect'), CARD_ASPECT);
-  gl.uniform1f(findUniform('roundness'), CORNER);
   gl.uniform2f(findUniform('room'), SHADOW_ROOM / CARD_ASPECT, SHADOW_ROOM);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);

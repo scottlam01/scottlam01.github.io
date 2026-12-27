@@ -75,6 +75,7 @@ export function HeroText({ headlineRef, roleRef }: HeroTextProps): ReactNode {
       <div ref={roleRef} data-hero-text className={ROLE_CLASS}>
         <p className={ROLE_NAME_CLASS}>{profile.role}</p>
         <p>{profile.focus}</p>
+        <p className="mt-1 text-ink">{profile.lookingFor}</p>
       </div>
     </>
   );

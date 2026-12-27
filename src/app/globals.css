@@ -82,6 +82,26 @@ body {
   text-decoration-color: currentColor;
 }
 
+/* The main button of a section. Its words are dark, because gold is bright. */
+.gold-button {
+  display: inline-flex;
+  min-height: 48px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding-inline: 20px;
+  background: var(--color-gold);
+  color: var(--color-on-gold);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms ease-out;
+}
+
+.gold-button:hover {
+  background: var(--color-gold-200);
+}
+
 /* ---------- Intro and hero ----------
    The intro sets data-intro on <html>: "playing" while it runs, and "done" when the lights are
    up. Without the attribute the visitor is still at the entrance. */
@@ -408,7 +428,41 @@ html:not([data-intro='done']) .hero-letter {
   }
 }
 
-/* ---------- Sky behind the page, from the About section to the skills ----------
+/* Thin clear glass behind text. It dims and softens the sky a little, so that the words stay easy
+   to read. It reaches past the text, so that the text itself stays in line with the page. */
+.glass {
+  --room: 12px;
+  margin: calc(-1 * var(--room));
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 16px;
+  padding: calc(var(--room) - 1px);
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.1),
+    rgb(255 255 255 / 0.03) 45%,
+    rgb(255 255 255 / 0.06)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 12px 32px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(5px) brightness(0.5) saturate(1.2);
+}
+
+@media (width >= 768px) {
+  .glass {
+    --room: 24px;
+  }
+}
+
+/* For visitors who ask their computer for less see-through surfaces */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--color-raised);
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- Sky behind the page, from the About section to the end ----------
    sky-area.tsx draws it on one canvas, which stays on the screen while the sections scroll by.
    Phones hide the bars of the browser during a scroll, and the screen gets taller. The sky fills
    the tallest screen, so that no empty strip shows where a bar was. Some browsers on iPhones give
@@ -467,15 +521,15 @@ main:has([data-street]) .sky-backdrop::after {
   opacity: 1;
 }
 
-/* Keeps the sky dark behind the skills, as dark as the projects end. The two shades melt into
-   each other in 64px, below the room of the browser bars. If they only touched, a line would
-   show between them on screens where an edge falls between two pixels. Together these steps
-   are as dark as one shade. */
-.skills-over-sky {
+/* Keeps the sky dark behind the skills and the letter, as dark as the projects end. The two
+   shades melt into each other in 64px, below the room of the browser bars. If they only touched, a
+   line would show between them on screens where an edge falls between two pixels. Together these
+   steps are as dark as one shade. */
+.dark-sky {
   position: relative;
 }
 
-.skills-over-sky::before {
+.dark-sky::before {
   content: '';
   position: absolute;
   inset-block: var(--bar-room) 0;
@@ -500,13 +554,13 @@ main:has([data-street]) .sky-backdrop::after {
 /* Here the words of the projects have a shade on the left side only. It goes on down behind the
    skills, and a second shade slowly darkens the rest, so that no edge shows between them. */
 @media (width >= 1024px) {
-  .skills-over-sky::before,
-  .skills-over-sky::after {
+  .dark-sky::before,
+  .dark-sky::after {
     --page-edge: max(0px, (100vw - 1440px) / 2);
   }
 
   /* The same shade as .projects-stage::before */
-  .skills-over-sky::before {
+  .dark-sky::before {
     background: linear-gradient(
       90deg,
       color-mix(in srgb, var(--color-black) 60%, transparent) calc(var(--page-edge) + 410px),
@@ -516,7 +570,7 @@ main:has([data-street]) .sky-backdrop::after {
 
   /* Fills up what the first shade leaves out, to 60% everywhere. It starts above the skills, but
      low enough to leave the galaxy bright. */
-  .skills-over-sky::after {
+  .dark-sky::after {
     --rise: 16svh;
     content: '';
     position: absolute;
@@ -757,7 +811,6 @@ main:has([data-street]) .about-over-sky::before {
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 12px;
 }
 
 /* Unseen but still on the page, so that the pictures load and screen readers find them */
@@ -837,7 +890,7 @@ main:has([data-street]) .about-over-sky::before {
   }
 
   .projects-place {
-    width: min(54%, 520px, 66svh);
+    width: min(62%, 620px, 76svh);
   }
 
   .projects-character {
@@ -863,6 +916,21 @@ main:has([data-street]) .about-over-sky::before {
 
   .projects-place {
     width: min(50%, 260px);
+  }
+}
+
+/* On short phones he floats closer to the card, away from the heading */
+@media (width < 1024px) and (height < 700px) {
+  .projects-character {
+    bottom: calc(100% + 4px);
+  }
+}
+
+/* On very narrow phones he is smaller and further right, so that he doesn't cover the heading */
+@media (width < 360px) {
+  .projects-character {
+    --pixel: 1px;
+    left: calc(50% - var(--drawing-width) / 2 + 48px);
   }
 }
 
@@ -909,7 +977,7 @@ main:has([data-street]) .about-over-sky::before {
   will-change: transform;
 }
 
-html[data-intro='done'] .entrance {
+html[data-intro='done'] :is(.entrance, .skip-intro) {
   display: none;
 }
 
@@ -973,5 +1041,341 @@ html[data-intro='done'] .entrance {
   from {
     opacity: 0;
     transform: scale(1.3);
+  }
+}
+
+/* The whole screen can be held to play the intro faster, except for the skip button above it */
+.fast-forward {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.fast-forward-sign {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  display: flex;
+  height: 48px;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+  color: var(--color-ink-soft);
+  font-family: var(--font-jersey), sans-serif;
+  font-size: 24px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.fast-forward-sign svg {
+  height: 22px;
+  color: var(--color-gold);
+}
+
+/* While it is held, the arrows are larger and light up one after the other */
+.fast-forward[data-held='true'] .fast-forward-sign {
+  color: var(--color-gold-200);
+  font-size: 40px;
+}
+
+.fast-forward[data-held='true'] svg {
+  height: 55px;
+}
+
+.fast-forward[data-held='true'] path {
+  animation: fast-forward-arrow 800ms steps(2, jump-none) infinite alternate;
+}
+
+.fast-forward[data-held='true'] path + path {
+  animation-delay: -800ms;
+}
+
+@keyframes fast-forward-arrow {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@media (width >= 768px) {
+  .fast-forward-sign {
+    bottom: 32px;
+  }
+}
+
+/* ---------- Contact ---------- */
+
+/* He flies over the page on this one. It fades out when he has landed. */
+.flight-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  visibility: hidden;
+  opacity: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  transition:
+    opacity 200ms ease-out,
+    visibility 200ms;
+}
+
+.flight-canvas[data-flying='true'] {
+  visibility: visible;
+  opacity: 1;
+  transition: none;
+}
+
+.contact-end {
+  display: grid;
+  align-items: center;
+  padding: 64px 24px;
+}
+
+@media (width >= 1024px) {
+  .contact-end {
+    min-height: 100svh;
+    padding-block: 32px 24px;
+  }
+}
+
+/* Clear glass in the shape of a message in Apple's Messages app: round corners, and one that runs
+   out into a tail. The glass lies behind the words. The corners are drawings of 22 units: the
+   filled ones cut the shape out with a mask, and the lines draw its edge. What the visitor says
+   is the same bubble turned around. */
+.bubble {
+  /* Three halves of the size of the drawings, so that the tail is 6 whole pixels wide */
+  --corner: 33px;
+  --tail: calc(var(--corner) * 4 / 22);
+  position: relative;
+  isolation: isolate;
+  padding: 28px 20px 20px;
+}
+
+.bubble::before {
+  --size: var(--corner) var(--corner);
+  --between: calc(100% - 2 * var(--corner));
+  --edge: linear-gradient(rgb(255 255 255 / 0.22) 0 0);
+  content: '';
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--tail));
+  z-index: -1;
+  border-radius: 0 25.5px 25.5px 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M22 0H21C11.61 0 4 7.61 4 17V22' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.34'/%3E%3C/svg%3E")
+      0 0 / var(--size),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -1 22 22'%3E%3Cpath d='M22 21H21C19 21 16 21 11.04 16.96C8.16 19.94 4.07 21.43 0 21C0 21 4 20 4 10V-1' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.34'/%3E%3C/svg%3E")
+      0 100% / var(--size),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 0 22 22'%3E%3Cpath d='M-1 0H4C13.39 0 21 7.61 21 17V22' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.34'/%3E%3C/svg%3E")
+      100% 0 / var(--size),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 22 22'%3E%3Cpath d='M21 -1V4C21 13.39 13.39 21 4 21H-1' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.34'/%3E%3C/svg%3E")
+      100% 100% / var(--size),
+    linear-gradient(rgb(255 255 255 / 0.4) 0 0) 50% 0 / var(--between) 1px,
+    var(--edge) 50% 100% / var(--between) 1px,
+    var(--edge) var(--tail) 50% / 1px var(--between),
+    var(--edge) 100% 50% / 1px var(--between),
+    linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.1),
+      rgb(255 255 255 / 0.03) 45%,
+      rgb(255 255 255 / 0.06)
+    );
+  background-repeat: no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M22 0H21C11.61 0 4 7.61 4 17V22H22Z'/%3E%3C/svg%3E")
+      0 0 / var(--size),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -1 22 22'%3E%3Cpath d='M22 21H21C19 21 16 21 11.04 16.96C8.16 19.94 4.07 21.43 0 21C0 21 4 20 4 10V-1H22Z'/%3E%3C/svg%3E")
+      0 100% / var(--size),
+    linear-gradient(#000 0 0) var(--tail) 50% / var(--corner) calc(var(--between) + 2px),
+    linear-gradient(#000 0 0) calc(var(--corner) - 1px) 0;
+  mask-repeat: no-repeat;
+  backdrop-filter: blur(5px) brightness(0.5) saturate(1.2);
+}
+
+.bubble-turned::before {
+  inset: 0 calc(-1 * var(--tail)) 0 0;
+  transform: scaleX(-1);
+}
+
+@media (width >= 640px) {
+  .bubble {
+    padding: 32px 28px 28px;
+  }
+}
+
+/* For visitors who ask their computer for less see-through surfaces */
+@media (prefers-reduced-transparency: reduce) {
+  .bubble::before {
+    background-color: var(--color-raised);
+    backdrop-filter: none;
+  }
+}
+
+/* Who speaks, on the top edge of the bubble */
+.bubble-tag {
+  position: absolute;
+  top: -16px;
+  left: 28px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 8px;
+  padding: 4px 11px;
+  background: var(--color-purple-800);
+  font-family: var(--font-jersey), sans-serif;
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* His feet are on the left */
+.bubble-turned .bubble-tag {
+  right: 28px;
+  left: auto;
+}
+
+/* The visitor's letter after it is sent. It slides up from where the message field was. */
+.sent-words {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  outline: none;
+  animation: words-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --from: 56px;
+}
+
+/* His answer */
+.answer {
+  overflow-wrap: anywhere;
+  animation: words-in 240ms ease-out;
+  --from: 8px;
+}
+
+/* The form when it opens again */
+.letter-words {
+  animation: words-in 240ms ease-out;
+  --from: 0;
+}
+
+@keyframes words-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from));
+  }
+}
+
+/* He is writing */
+.typing-dots {
+  display: flex;
+  gap: 8px;
+  padding-top: 14px;
+}
+
+.typing-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--color-ink-bright);
+  animation: typing-dot 420ms ease-in-out infinite;
+}
+
+.typing-dots i:nth-of-type(2) {
+  animation-delay: 80ms;
+}
+
+.typing-dots i:nth-of-type(3) {
+  animation-delay: 160ms;
+}
+
+@keyframes typing-dot {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+}
+
+.spoken-line {
+  margin-bottom: 4px;
+  font-size: clamp(24px, 3.2vw, 42px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* The copies of the skills on their way to the letter */
+.skill-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.skill-flight > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.landing-skill[data-away='true'] {
+  opacity: 0;
+}
+
+/* He stands on the skills, and later on the letter: one drawing of idle.webp, 44 by 72 pixels, at twice its size. The
+   last 5 rows of it are empty, so it hangs over the edge by that much. */
+.standing-room {
+  flex: none;
+  margin-bottom: calc(-5px * 2);
+  pointer-events: none;
+}
+
+.standing-character {
+  --drawing: calc(-44px * 2);
+  width: calc(44px * 2);
+  height: calc(72px * 2);
+  background: url('/sprites/character/idle.webp') 0 0 / auto 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+/* He is on his way, or on the other edge */
+.standing-character[data-away='true'] {
+  visibility: hidden;
+}
+
+.standing-character[data-moving='true'] {
+  animation: stand 2210ms step-end infinite;
+}
+
+/* The same drawings and times as in src/scene/layers/idle.ts. The fifth one is his blink. */
+@keyframes stand {
+  0% {
+    background-position-x: 0;
+  }
+  19% {
+    background-position-x: var(--drawing);
+  }
+  26.7% {
+    background-position-x: calc(var(--drawing) * 2);
+  }
+  34.4% {
+    background-position-x: calc(var(--drawing) * 3);
+  }
+  53.4% {
+    background-position-x: calc(var(--drawing) * 4);
+  }
+  59.3% {
+    background-position-x: calc(var(--drawing) * 5);
+  }
+  67% {
+    background-position-x: calc(var(--drawing) * 6);
+  }
+  74.7% {
+    background-position-x: calc(var(--drawing) * 7);
+  }
+  87.3% {
+    background-position-x: calc(var(--drawing) * 8);
   }
 }
