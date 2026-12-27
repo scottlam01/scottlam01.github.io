@@ -65,6 +65,26 @@ float getOutside(vec2 spot) {
   return length(max(past, 0.0)) + min(max(past.x, past.y), 0.0);
 }
 
+// Looks the picture up. "right" and "down" are the steps to the next pixels.
+vec3 getPaint(vec2 place, vec2 right, vec2 down) {
+  // Bigger steps between the pixels pick a softer copy of the picture
+  float blur = exp2(far * BLUR + SHARPER);
+  if (far >= NEARLY_FRONT) {
+    return textureGrad(picture, place, right * blur, down * blur).rgb;
+  }
+  // Four looks around each pixel keep the sharp picture calm while it moves
+  vec2 a = right * 0.125 + down * 0.375;
+  vec2 b = right * 0.375 - down * 0.125;
+  right *= blur;
+  down *= blur;
+  return 0.25 * (
+    textureGrad(picture, place + a, right, down).rgb +
+    textureGrad(picture, place - a, right, down).rgb +
+    textureGrad(picture, place + b, right, down).rgb +
+    textureGrad(picture, place - b, right, down).rgb
+  );
+}
+
 void main() {
   float outside = getOutside(spot);
   float pixel = max(fwidth(outside), 0.0001);
@@ -73,42 +93,28 @@ void main() {
   // Behind the middle of the cylinder a card shows its other side. Turn the picture around there,
   // so that its words never read backward.
   vec2 place = vec2(gl_FrontFacing ? spot.x : 1.0 - spot.x, spot.y);
-  // Bigger steps between the pixels pick a softer copy of the picture
-  float blur = exp2(far * BLUR + SHARPER);
   vec2 right = dFdx(place);
   vec2 down = dFdy(place);
-  vec3 paint;
-  if (far < NEARLY_FRONT) {
-    // Four looks around each pixel keep the sharp picture calm while it moves
-    vec2 a = right * 0.125 + down * 0.375;
-    vec2 b = right * 0.375 - down * 0.125;
-    right *= blur;
-    down *= blur;
-    paint = 0.25 * (
-      textureGrad(picture, place + a, right, down).rgb +
-      textureGrad(picture, place - a, right, down).rgb +
-      textureGrad(picture, place + b, right, down).rgb +
-      textureGrad(picture, place - b, right, down).rgb
-    );
-  } else {
-    paint = textureGrad(picture, place, right * blur, down * blur).rgb;
-  }
-  // Only the front card is fully lit
-  paint *= mix(1.0, 0.24, pow(far, 0.6));
 
   // A soft shadow lifts the card off the sky. It lies a little below the card.
   float away = getOutside(spot - vec2(0.0, SHADOW_DROP)) + SHADOW_DROP;
   float near = 1.0 - clamp(away / ROOM, 0.0, 1.0);
   float shadow = near * near * SHADOW_DARKNESS * (1.0 - inside);
+  // The empty room around a card must not cover the part of the card behind them
+  if (inside + shadow == 0.0) {
+    discard;
+  }
+
+  // The looks at the picture are slow, so leave them out where only the shadow is
+  vec3 paint = vec3(0);
+  if (inside > 0.0) {
+    // Only the front card is fully lit
+    paint = getPaint(place, right, down) * mix(1.0, 0.24, pow(far, 0.6));
+  }
 
   // The staircase fades out at the top and bottom of the canvas, and toward the text on its left
   float ends = smoothstep(0.0, fade.y, gl_FragCoord.y)
     * smoothstep(0.0, fade.y, fade.x - gl_FragCoord.y)
     * (fade.z > 0.0 ? smoothstep(0.0, fade.z, gl_FragCoord.x) : 1.0);
   color = (vec4(paint, 1.0) * inside + vec4(SHADOW, 1.0) * shadow) * ends;
-
-  // The empty room around a card must not cover the part of the card behind them
-  if (inside + shadow == 0.0) {
-    discard;
-  }
 }`;

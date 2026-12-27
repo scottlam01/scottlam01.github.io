@@ -113,8 +113,9 @@ const FASTEST_SCREEN = 1000;
 gsap.ticker.fps(FASTEST_SCREEN);
 
 // The street is drawn this far above and below the window, as a part of the window's height. A fast
-// scroll can move the page before the next draw.
+// scroll can move the page before the next draw. While the page rests, a little is enough.
 const SCROLL_ROOM = 0.2;
+const REST_ROOM = 0.05;
 
 /**
  * The canvases of the scene, from back to front. The headline sits between street and light.
@@ -403,7 +404,8 @@ export function createScene({
     // Draw the snap or the spotlight scene, then what goes over both
     const time = Math.max(0, frame);
     // Nothing draws again during a pause, so then the whole street has to be there
-    drawnView = isPaused ? WHOLE_STREET : getView(SCROLL_ROOM);
+    const room = scroll.mayScroll() ? SCROLL_ROOM : REST_ROOM;
+    drawnView = isPaused ? WHOLE_STREET : getView(room);
     if (isStageGone() && !isPaused) {
       showStreet(layout, time);
       return;

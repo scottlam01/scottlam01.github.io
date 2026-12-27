@@ -51,9 +51,7 @@ export function SkyArea({ children }: SkyAreaProps): ReactNode {
     }
     const sky = createSky({
       canvas,
-      stage,
-      character,
-      getClimb: () => progressRef.current,
+      lift: { stage, character, getClimb: () => progressRef.current },
       onReadyChange: setIsReady,
     });
     return () => {

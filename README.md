@@ -1,6 +1,6 @@
 # Scott Lam's portfolio
 
-The projects I've built, all on one page, with a pixel art me to welcome you in.
+The projects I've built and my résumé, with a pixel art me to welcome you in.
 
 **[See it live at scottlam01.github.io](https://scottlam01.github.io)**
 
@@ -52,6 +52,7 @@ src/
     sky/            the part of the page that has the sky behind it
     skills/         what I work with
     contact/        the message to me, and the skills picked for it
+    resume/         the résumé page and its side panel
     ui/             small shared parts
   badge/            draws and swings the ID badge, without React
   spiral/           draws and turns the staircase of projects, without React
@@ -82,6 +83,7 @@ Then open http://localhost:3000. `npm run lint` checks the code, and `npm run bu
 | What | Where |
 | --- | --- |
 | Name, role, summary, quick facts, projects, skills and links | `src/content/site.ts` |
+| The résumé | `src/content/resume.ts` for the page, and `public/Scott-Lam-Resume.pdf`. Change both together. |
 | Section headings and button words | The component that shows them, in `src/components/` |
 | Page colors | The list at the top of `src/app/globals.css` |
 | Colors drawn in the intro | `src/scene/colors.ts`, and the layer that draws them |

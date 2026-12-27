@@ -9,25 +9,26 @@ import { createSpiral } from '../../spiral/create-spiral';
 import { useSkyLinks } from '../sky/sky-area';
 import { TiltPanel } from '../ui/tilt-panel';
 import { FloatingCharacter } from './floating-character';
+import { ProjectArrows } from './project-arrows';
 import { ProjectDetails } from './project-details';
+import { ProjectPicture } from './project-picture';
+import { ProjectStrip } from './project-strip';
 
 // A little wider than the front card is on the page. The browser picks a file with this, and the
 // spiral needs some spare detail to keep the words sharp.
-const IMAGE_SIZES = '(min-width: 768px) 640px, 80vw';
+const IMAGE_SIZES = '640px';
 
 // globals.css makes the section taller for each project. React's own types don't know about CSS
 // variables, so this needs the cast.
 const TRACK_STYLE = { '--project-count': projects.length } as CSSProperties;
 
-const ARROW_BUTTON_CLASS =
-  'inline-flex size-11 cursor-pointer items-center justify-center rounded-[10px] border ' +
-  'border-line-strong text-gold transition-colors duration-160 hover:bg-raised-2 ' +
-  'hover:text-gold-200 aria-disabled:cursor-default aria-disabled:border-line ' +
-  'aria-disabled:bg-transparent aria-disabled:text-ink-faint';
+// Narrower windows get the row of cards. globals.css shows the one that fits.
+const WIDE_SCREEN = '(width >= 1024px)';
 
 /**
  * The projects as a spiral staircase of cards, from the first to the last. The section stays on the
- * screen while the visitor scrolls from one project to the next. globals.css lays it out.
+ * screen while the visitor scrolls from one project to the next. Phones and tablets get a row of
+ * cards to swipe instead. globals.css lays it out.
  */
 export function Projects(): ReactNode {
   const sectionRef = useRef<HTMLElement>(null);
@@ -38,7 +39,8 @@ export function Projects(): ReactNode {
   const [frontIndex, setFrontIndex] = useState(0);
   const [hasSpiral, setHasSpiral] = useState(false);
 
-  // Start the spiral when its elements are on the page, and clean it up when they go
+  // Start the spiral when its elements are on the page and the window is wide enough for it, and
+  // clean it up when that ends
   useEffect(() => {
     const track = sectionRef.current;
     const canvas = canvasRef.current;
@@ -47,30 +49,55 @@ export function Projects(): ReactNode {
     if (!track || !canvas || !frontBox || !character) {
       return;
     }
-    const spiral = createSpiral({
-      canvas,
-      track,
-      frontBox,
-      middle: character,
-      images: Array.from(frontBox.querySelectorAll('img')),
-      // The sky climbs along
-      onProgress: (progress) => {
-        progressRef.current = progress;
-      },
-      onProjectChange: setFrontIndex,
-      // The same page as the first link under the words
-      onOpen: (index) => {
-        const { liveUrl, codeUrl } = projects[index];
-        window.location.assign(liveUrl ?? codeUrl);
-      },
-      onVisibleChange: setHasSpiral,
-    });
-    spiralRef.current = spiral;
-    return () => {
+
+    const stop = () => {
+      spiralRef.current?.destroy();
       spiralRef.current = null;
-      spiral.destroy();
+      character.style.clipPath = '';
+      setHasSpiral(false);
+      // The next spiral starts at the first project
+      setFrontIndex(0);
+    };
+    const start = () => {
+      spiralRef.current = createSpiral({
+        canvas,
+        track,
+        frontBox,
+        middle: character,
+        images: Array.from(frontBox.querySelectorAll('img')),
+        // The sky climbs along
+        onProgress: (progress) => {
+          progressRef.current = progress;
+        },
+        onProjectChange: setFrontIndex,
+        // The same page as the first link under the words
+        onOpen: (index) => {
+          const { liveUrl, codeUrl } = projects[index];
+          window.location.assign(liveUrl ?? codeUrl);
+        },
+        onVisibleChange: setHasSpiral,
+      });
+    };
+
+    const wide = window.matchMedia(WIDE_SCREEN);
+    const update = () => {
+      stop();
+      if (wide.matches) {
+        start();
+      }
+    };
+    update();
+    wide.addEventListener('change', update);
+    return () => {
+      wide.removeEventListener('change', update);
+      stop();
     };
   }, [characterRef, progressRef]);
+
+  // The sky climbs along with the cards
+  const handleProgress = (progress: number) => {
+    progressRef.current = progress;
+  };
 
   const goTo = (index: number) => {
     if (index >= 0 && index < projects.length) {
@@ -91,18 +118,13 @@ export function Projects(): ReactNode {
                 and give the spiral its cards. */}
             <div ref={frontBoxRef} className="projects-front" data-covered={hasSpiral}>
               {projects.map((project, index) => (
-                <picture key={project.title} data-front={index === frontIndex}>
-                  <source type="image/avif" srcSet={project.imageSources} sizes={IMAGE_SIZES} />
-                  <img
-                    src={project.image}
-                    alt={index === frontIndex ? project.imageAlt : ''}
-                    loading="lazy"
-                    decoding="async"
-                    className={
-                      project.isChart ? 'bg-white object-contain' : 'object-cover object-left-top'
-                    }
-                  />
-                </picture>
+                <ProjectPicture
+                  key={project.title}
+                  project={project}
+                  alt={index === frontIndex ? project.imageAlt : ''}
+                  sizes={IMAGE_SIZES}
+                  isInFront={index === frontIndex}
+                />
               ))}
             </div>
           </div>
@@ -119,39 +141,19 @@ export function Projects(): ReactNode {
                 />
               ))}
             </div>
-            <div className="mt-2 flex items-center gap-2 md:mt-6">
+            <div className="mt-6">
               {/* They point the way the page scrolls, because scrolling turns the spiral too */}
-              <button
-                type="button"
-                aria-label="Previous project"
-                aria-disabled={frontIndex === 0}
-                onClick={() => {
-                  goTo(frontIndex - 1);
-                }}
-                className={ARROW_BUTTON_CLASS}
-              >
-                <ChevronUp size={20} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next project"
-                aria-disabled={frontIndex === projects.length - 1}
-                onClick={() => {
-                  goTo(frontIndex + 1);
-                }}
-                className={ARROW_BUTTON_CLASS}
-              >
-                <ChevronDown size={20} aria-hidden="true" />
-              </button>
-              <p className="ml-2 text-sm text-ink-soft tabular-nums">
-                {frontIndex + 1} of {projects.length}
-              </p>
-              <p aria-live="polite" className="sr-only">
-                {projects[frontIndex].title}
-              </p>
+              <ProjectArrows
+                index={frontIndex}
+                onChange={goTo}
+                previousIcon={ChevronUp}
+                nextIcon={ChevronDown}
+              />
             </div>
           </TiltPanel>
         </div>
+
+        <ProjectStrip onProgress={handleProgress} />
       </div>
     </section>
   );

@@ -7,11 +7,11 @@ import { profile } from '../../content/site';
 const NAME_WORDS = profile.name.split(' ');
 
 const ROLE_CLASS =
-  'hero-role on-street absolute right-5 bottom-20 left-5 text-sm text-ink-soft ' +
-  'md:bottom-22 md:left-8 md:text-base lg:right-auto lg:bottom-8';
+  'hero-role on-street absolute right-5 bottom-20 left-5 text-base font-medium ' +
+  'md:bottom-24 md:left-8 md:text-lg lg:right-auto lg:bottom-23 ' +
+  'lg:text-[clamp(18px,1.15vw,22px)]';
 const ROLE_NAME_CLASS =
-  'mb-2.5 text-[clamp(25px,3.6vw,56px)] leading-[1.05] font-bold tracking-[-0.03em] ' +
-  'text-ink';
+  'mb-2.5 text-[clamp(25px,3.6vw,56px)] leading-[1.05] font-bold tracking-[-0.03em]';
 
 export interface HeroTextProps {
   headlineRef: RefObject<HTMLHeadingElement | null>;
@@ -75,7 +75,7 @@ export function HeroText({ headlineRef, roleRef }: HeroTextProps): ReactNode {
       <div ref={roleRef} data-hero-text className={ROLE_CLASS}>
         <p className={ROLE_NAME_CLASS}>{profile.role}</p>
         <p>{profile.focus}</p>
-        <p className="mt-1 text-ink">{profile.lookingFor}</p>
+        <p className="mt-1.5 font-semibold">{profile.lookingFor}</p>
       </div>
     </>
   );

@@ -57,8 +57,6 @@ export interface PeoplePlaces {
   places: number[];
   /** How far the body of each person is to the right of the feet, in pixels of the people. */
   leans: number[];
-  /** The first and the last row with a person, a shadow or a reflection, in CSS pixels. */
-  rows: [first: number, last: number];
 }
 
 /**
@@ -101,12 +99,7 @@ export function getPeople(lines: StreetLines, time: number, camera: number): Peo
   const catNearness = (below * lines.characterPixel) / lines.feetBelowHorizon;
   const catX = middleX + CAT.x * lines.characterPixel - camera * (1 - catNearness);
   const catY = horizon + below * lines.characterPixel;
-  const feet = [...people.map(({ place }) => place[1]), snap(catY)];
   return {
-    rows: [
-      Math.min(...feet) - PERSON_REACH * personPixel,
-      Math.max(...feet) + PERSON_REACH * personPixel,
-    ],
     places: [
       ...people.flatMap(({ place }) => place),
       ...[snap(catX), snap(catY), catPicture, CAT.drawing],

@@ -29,8 +29,9 @@ const WATCH_TIME = 0.6;
 const LONGEST_STEP = 0.1;
 
 // The sky draws this much more than the window shows, as a part of the window's height. A fast
-// scroll can move the page before the next drawing.
+// scroll can move the page before the next drawing. While the page rests, a little is enough.
 const SCROLL_ROOM = 0.35;
+const REST_ROOM = 0.05;
 
 // The galaxy and the beam wake up when their part of the page is this close, counted the same way
 const GALAXY_ROOM = 0.15;
@@ -69,15 +70,26 @@ const SCREEN_MARGIN = '-1px';
 // The drawings of the character, from the folder "public"
 const CHARACTER_SHEET = '/sprites/character/float.webp';
 
-/** The elements that the sky needs, and who hears about changes. */
-export interface SkyOptions {
-  canvas: HTMLCanvasElement;
+// Without the projects, the clouds show from the middle of their pictures. They move up together
+// with the page, by this part of its scroll.
+const QUIET_CLIMB = 0.5;
+const QUIET_SCROLL = 0.3;
+
+/** What the sky draws around the projects: the galaxy, and the beam that lifts the character. */
+export interface SkyLift {
   /** The part of the projects that stays on the screen. Its place moves the gas and the galaxy. */
   stage: HTMLElement;
   /** The beam lifts this element, and the sky around it lights it. */
   character: HTMLElement;
   /** Tells how far the visitor climbed, from 0 to 1. */
   getClimb: () => number;
+}
+
+/** The elements that the sky needs, and who hears about changes. */
+export interface SkyOptions {
+  canvas: HTMLCanvasElement;
+  /** Leave it out for a quiet sky with only clouds and stars. */
+  lift?: SkyLift;
   /** Runs with true once the sky is on the canvas, and with false if the browser drops it. */
   onReadyChange: (isReady: boolean) => void;
 }
@@ -87,14 +99,8 @@ export interface Sky {
   destroy(): void;
 }
 
-/** Draws a moving sky with a galaxy and a beam of light. It only moves while it is on screen. */
-export function createSky({
-  canvas,
-  stage,
-  character,
-  getClimb,
-  onReadyChange,
-}: SkyOptions): Sky {
+/** Draws a moving sky, with a galaxy and a beam of light. It only moves while it is on screen. */
+export function createSky({ canvas, lift, onReadyChange }: SkyOptions): Sky {
   // Ending this removes the listeners
   const listening = new AbortController();
   const { signal } = listening;
@@ -129,7 +135,7 @@ export function createSky({
   let rise = 0;
   let reach = 0;
   // The part of the stage that holds the staircase
-  const view = character.offsetParent?.parentElement;
+  const view = lift?.character.offsetParent?.parentElement;
   const mouse = { x: 0, y: 0 };
   const press = { x: 0, y: 0 };
   const noise = createNoisePicture();
@@ -177,21 +183,7 @@ export function createSky({
   function updateFrame(seconds: number) {
     const { climb, pass } = frame;
     frame.time += seconds;
-    frame.climb = getClimb();
-    // The stage stands still at the top of the screen while the visitor climbs. After that it
-    // leaves with the galaxy, and only the gas and the loose stars go on behind the next section.
-    const canvasTop = canvas.getBoundingClientRect().top;
-    const stageTop = stage.getBoundingClientRect().top;
-    frame.pass = -stageTop / Math.max(1, frame.height);
-    frame.centerX = places.x;
-    frame.centerY = places.galaxyY + stageTop - canvasTop;
-    frame.feetY = places.feetY + stageTop - canvasTop;
-    frame.beamTop = Math.max(0, stageTop - canvasTop);
-    const isAbove = frame.centerY + frame.galaxySize * reach <= 0;
-    const { innerHeight } = window;
-    frame.hasGalaxy = !isAbove && stageTop < innerHeight * (1 + GALAXY_ROOM);
-    const shown = innerHeight * (1 + SCROLL_ROOM) - canvasTop;
-    frame.shownHeight = Math.max(0, Math.min(frame.height, shown));
+    updatePlace();
     const moved = Math.abs(frame.climb - climb) + Math.abs(frame.pass - pass);
     if (seconds > 0) {
       const goal = Math.min(1, moved / seconds / FULL_SPEED);
@@ -212,10 +204,39 @@ export function createSky({
     frame.mouseY += (mouse.y - frame.mouseY) * share;
   }
 
+  // Works out where the page scroll puts everything
+  function updatePlace() {
+    if (!lift) {
+      frame.climb = QUIET_CLIMB;
+      frame.pass = (-window.scrollY / Math.max(1, frame.height)) * QUIET_SCROLL;
+      frame.centerX = frame.width / 2;
+      frame.centerY = frame.height / 2;
+      frame.hasGalaxy = false;
+      frame.shownHeight = frame.height;
+      return;
+    }
+    frame.climb = lift.getClimb();
+    // The stage stands still at the top of the screen while the visitor climbs. After that it
+    // leaves with the galaxy, and only the gas and the loose stars go on behind the next section.
+    const canvasTop = canvas.getBoundingClientRect().top;
+    const stageTop = lift.stage.getBoundingClientRect().top;
+    frame.pass = -stageTop / Math.max(1, frame.height);
+    frame.centerX = places.x;
+    frame.centerY = places.galaxyY + stageTop - canvasTop;
+    frame.feetY = places.feetY + stageTop - canvasTop;
+    frame.beamTop = Math.max(0, stageTop - canvasTop);
+    const isAbove = frame.centerY + frame.galaxySize * reach <= 0;
+    const { innerHeight } = window;
+    frame.hasGalaxy = !isAbove && stageTop < innerHeight * (1 + GALAXY_ROOM);
+    const room = scroll.mayScroll() ? SCROLL_ROOM : REST_ROOM;
+    const shown = innerHeight * (1 + room) - canvasTop;
+    frame.shownHeight = Math.max(0, Math.min(frame.height, shown));
+  }
+
   // The character goes first, because the beam needs his shadow
   function paint() {
-    if (painter && litCharacter) {
-      if (frame.hasGalaxy) {
+    if (painter) {
+      if (frame.hasGalaxy && litCharacter) {
         litCharacter.update(frame);
         painter.setShadow(litCharacter.shadow);
       }
@@ -226,6 +247,9 @@ export function createSky({
   // The first time is the slowest, so paint everything once while nobody can see it. Otherwise the
   // page would stop for a moment when the galaxy comes into view.
   function warmUp() {
+    if (!lift) {
+      return;
+    }
     const { hasGalaxy, shownHeight } = frame;
     frame.hasGalaxy = true;
     frame.shownHeight = Infinity;
@@ -252,18 +276,22 @@ export function createSky({
     frame.pixelRatio = Math.min(window.devicePixelRatio, ratio);
     frame.starShare = starShare;
 
-    const stageBox = stage.getBoundingClientRect();
-    const characterBox = character.getBoundingClientRect();
-    frame.characterWidth = characterBox.width;
-    frame.characterHeight = characterBox.height;
-    places.x = characterBox.left + characterBox.width / 2;
-    places.feetY = characterBox.bottom - stageBox.top;
-    // The bottom edge of the projects cuts the galaxy in half. Narrow screens have the words there,
-    // so the whole galaxy lies above them.
-    const viewBottom = view ? view.getBoundingClientRect().bottom - stageBox.top : stageBox.height;
-    const lift = frame.isWide ? height * rise : frame.galaxySize * NARROW_LIFT;
-    places.galaxyY = viewBottom - lift;
-    frame.beamWidth = (characterBox.width / 2) * BEAM_ROOM;
+    if (lift) {
+      const stageBox = lift.stage.getBoundingClientRect();
+      const characterBox = lift.character.getBoundingClientRect();
+      frame.characterWidth = characterBox.width;
+      frame.characterHeight = characterBox.height;
+      places.x = characterBox.left + characterBox.width / 2;
+      places.feetY = characterBox.bottom - stageBox.top;
+      // The bottom edge of the projects cuts the galaxy in half. Narrow screens have the words
+      // there, so the whole galaxy lies above them.
+      const viewBottom = view
+        ? view.getBoundingClientRect().bottom - stageBox.top
+        : stageBox.height;
+      const above = frame.isWide ? height * rise : frame.galaxySize * NARROW_LIFT;
+      places.galaxyY = viewBottom - above;
+      frame.beamWidth = (characterBox.width / 2) * BEAM_ROOM;
+    }
 
     // A new size wipes the canvas, so only set it when it changes, and paint again right away
     const pixelWidth = Math.round(width * frame.pixelRatio);
@@ -285,19 +313,27 @@ export function createSky({
     loadObserver.disconnect();
     try {
       const gasFiles = GAS_LAYERS.map(({ name }) => `/sky/${name}.webp`);
-      const [sheet, ...gas] = await Promise.all(
-        [CHARACTER_SHEET, ...gasFiles].map((file) => loadPicture(file, signal)),
-      );
+      const [gas, sheet] = await Promise.all([
+        Promise.all(gasFiles.map((file) => loadPicture(file, signal))),
+        lift ? loadPicture(CHARACTER_SHEET, signal) : null,
+      ]);
       pictures = gas;
       if (signal.aborted) {
-        [sheet, ...gas].forEach((picture) => {
-          picture.close();
+        [...gas, sheet].forEach((picture) => {
+          picture?.close();
         });
         return;
       }
-      const getGasLight = createGasLight(gas);
-      litCharacter = createLitCharacter({ element: character, sheet, noise, getGasLight });
-      sheet.close();
+      if (lift && sheet) {
+        const getGasLight = createGasLight(gas);
+        litCharacter = createLitCharacter({
+          element: lift.character,
+          sheet,
+          noise,
+          getGasLight,
+        });
+        sheet.close();
+      }
       await startPainter();
     } catch (error) {
       // The section keeps its plain background
@@ -370,7 +406,9 @@ export function createSky({
   // The room above the front card changes with the text below it, and moves the character
   const resizeObserver = new ResizeObserver(updateSize);
   resizeObserver.observe(canvas);
-  resizeObserver.observe(character);
+  if (lift) {
+    resizeObserver.observe(lift.character);
+  }
   if (view) {
     resizeObserver.observe(view);
   }

@@ -4,6 +4,22 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- My résumé has its own page. You can read it there, also on a phone, or download it as a PDF. The top menu links to it.
+- The menu stays at the top. It goes away when you scroll down and comes back when you scroll up, and it shows which part of the page you are in.
+- People who use the keyboard can skip the menu and the skill buttons.
+
+### Changed
+
+- On phones and tablets, the projects are cards in a row. Swipe them sideways, or use the left and right buttons.
+- The text on the first screen is larger and bolder, on a soft shade. "See my projects" is a gold button right below it, with my résumé beside it.
+- The menu and the small labels are larger on computers.
+- The street is a little darker, so that I stand out.
+- I walk faster under the box in the intro.
+- The street and the projects need less work from the graphics card, so slower computers stay smoother. They look the same.
+- A link to a part of the page, such as the projects, goes right there without the intro.
+
 ## [0.12.0] - 2026-12-26
 
 ### Added

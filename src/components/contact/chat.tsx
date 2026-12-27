@@ -68,6 +68,9 @@ export function Chat(): ReactNode {
               <div className="flex flex-wrap gap-x-6">
                 <ExternalLink href={profile.linkedin}>LinkedIn</ExternalLink>
                 <ExternalLink href={profile.github}>GitHub</ExternalLink>
+                <a href="/resume" className="text-link inline-flex min-h-11 items-center">
+                  Résumé
+                </a>
               </div>
             </>
           )}

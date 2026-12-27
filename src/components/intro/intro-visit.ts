@@ -4,16 +4,17 @@ const EARLY_CLICK_ATTRIBUTE = 'data-entrance-clicked';
 
 /**
  * Runs in the page's head before the first paint, so that visitors who have seen the intro in
- * this session get the finished page without a flash. It also remembers a click on the entrance,
- * and lets the skip button work, because on a slow phone a click can come before the rest of the
- * code has loaded.
+ * this session get the finished page without a flash. So do visitors of other pages, and those
+ * who follow a link to a section, because they want to see that. It also remembers a click on the
+ * entrance, and lets the skip button work, because on a slow phone a click can come before the
+ * rest of the code has loaded.
  */
 export const INTRO_VISIT_SCRIPT: string = `(function () {
-  var isSeen = false;
+  var isSeen = location.pathname !== '/' || location.hash.length > 1;
   try {
-    isSeen = sessionStorage.getItem('${SEEN_KEY}') === '${SEEN_VALUE}';
+    isSeen = isSeen || sessionStorage.getItem('${SEEN_KEY}') === '${SEEN_VALUE}';
   } catch (error) {
-    // Storage is blocked, so treat this as a first visit
+    // Storage is blocked, so nobody knows about earlier visits
   }
   if (isSeen) {
     document.documentElement.setAttribute('data-intro', 'done');

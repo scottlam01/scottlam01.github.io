@@ -83,6 +83,8 @@ export interface Curtain {
   sways: Float32Array;
   /** How strongly the snap pushes right now, for each whole distance from the spark. */
   pushes: Float32Array;
+  /** The distance from the spark to each pixel, without the part after the point. */
+  distances: Uint16Array;
 }
 
 /** Prepares the curtain for a stage of this size, so that every frame is only a few lookups. */
@@ -111,6 +113,7 @@ export function createCurtain(context: CanvasRenderingContext2D, size: SceneSize
     foldHems,
     sways: new Float32Array(size.width),
     pushes: new Float32Array(furthestDistance + 1),
+    distances: Uint16Array.from(size.distanceToSpark),
   };
 }
 
@@ -134,8 +137,8 @@ export function drawCurtain(
   curtain: Curtain,
   frame: number,
 ): void {
-  const { grid, wineSteps, foldBrightness, foldHems, sways, pushes } = curtain;
-  const { width, height, distanceToSpark } = size;
+  const { grid, wineSteps, foldBrightness, foldHems, sways, pushes, distances } = curtain;
+  const { width, height } = size;
   const { colors } = grid;
 
   // 1. Work out how it moves right now: the sway of each column, and the push of the snap
@@ -154,28 +157,27 @@ export function drawCurtain(
 
   // 3. Paint every pixel
   const hem = Math.min(height - HEM_ABOVE_BOTTOM, size.floorY + HEM_BELOW_FLOOR);
+  const highestTrim = hem - HEM_WAVE - TRIM_HEIGHT;
   for (let y = 0; y < height; y++) {
     const share = y / height;
+    const isOnlyCloth = y < highestTrim;
     const rowBrightness = -DARKER_AT_BOTTOM * share - dimming;
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
 
       // Find the part of the fold that hangs here. It swings further the lower it is.
-      const push = pushes[Math.floor(distanceToSpark[i])];
+      const push = pushes[distances[i]];
       const swing = share * (sways[x] + PUSH_DISTANCE * push);
       const fold = Math.floor((x + swing + FOLD_MARGIN) * LOOKUPS_PER_PIXEL);
 
-      // Below the hem is the floor
-      const bottom = hem + foldHems[fold];
+      const weave = ((x + y) & 1) * WEAVE_BRIGHTNESS;
+      const brightness = foldBrightness[fold] + PUSH_BRIGHTNESS * push + rowBrightness + weave;
+
+      // Below the hem is the floor, the gold trim hangs along it, and the rest is cloth
+      const bottom = isOnlyCloth ? height : hem + foldHems[fold];
       if (y > bottom) {
         colors[i] = BLACK_WINE;
-        continue;
-      }
-
-      // The gold trim hangs along the hem, and the rest is cloth
-      const weave = ((x + y) % 2) * WEAVE_BRIGHTNESS;
-      const brightness = foldBrightness[fold] + PUSH_BRIGHTNESS * push + rowBrightness + weave;
-      if (y > bottom - TRIM_HEIGHT) {
+      } else if (y > bottom - TRIM_HEIGHT && !isOnlyCloth) {
         const isFringeGap = y > bottom - FRINGE_HEIGHT && x % FRINGE_SPACING === 0;
         colors[i] = isFringeGap ? DARK_GOLD : getTrimColor(brightness);
       } else {

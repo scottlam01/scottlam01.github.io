@@ -35,9 +35,6 @@ export function About(): ReactNode {
             <div className="mt-6 flex flex-wrap gap-x-6">
               <ExternalLink href={profile.github}>GitHub</ExternalLink>
               <ExternalLink href={profile.linkedin}>LinkedIn</ExternalLink>
-              <a href="#skills" className="text-link inline-flex min-h-11 items-center">
-                See all skills
-              </a>
             </div>
           </TiltPanel>
         </div>
@@ -45,7 +42,7 @@ export function About(): ReactNode {
         <IdBadge className={BADGE_CLASS} />
 
         {/* Keeps room for an open fact, so that the page below doesn't move */}
-        <div className={`${TEXT_CLASS} pb-6 lg:col-start-3 lg:pb-0 lg:min-h-[724px]`}>
+        <div className={`${TEXT_CLASS} pb-6 lg:col-start-3 lg:pb-0 lg:min-h-[768px]`}>
           <TiltPanel>
             <h2 className={HEADING_CLASS}>Quick facts</h2>
             <QuickFacts facts={quickFacts} />

@@ -58,6 +58,11 @@ export function Skills(): ReactNode {
           Looking for some of these? Pick them, and your message to me starts itself.
         </p>
 
+        {/* Only shows for people who use the keyboard, because there are many buttons ahead */}
+        <a href="#contact" className="skip-link mt-1">
+          Skip to the message
+        </a>
+
         {/* A list of terms: the group name, then what is in it */}
         <dl className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 md:mt-10 xl:grid-cols-4">
           {skills.map(({ group, items }) => (

@@ -31,12 +31,17 @@ export const profile: Profile = {
   linkedin: 'https://www.linkedin.com/in/scott-lam-28b99a3b0',
 };
 
+/** The company where Scott interns. */
+export const VOUSHIFY_URL = 'https://voushify.com';
+
 /** A line in the quick facts of the About section. */
 export interface QuickFact {
   label: string;
   value: string;
   /** What the row says when it opens. */
   detail: string;
+  /** A website that belongs to it, under the detail. */
+  link?: { name: string; url: string };
 }
 
 /** The quick facts, from top to bottom. */
@@ -47,6 +52,7 @@ export const quickFacts: QuickFact[] = [
     detail:
       'At Voushify, I build web interfaces on authenticated APIs, add data validation, and ' +
       'manage database changes. I shipped 12 merged pull requests in under 6 weeks.',
+    link: { name: 'Voushify website', url: VOUSHIFY_URL },
   },
   {
     label: 'Studied',

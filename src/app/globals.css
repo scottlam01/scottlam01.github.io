@@ -122,8 +122,87 @@ html:not([data-intro='done']) {
   }
 }
 
-[data-site-header] {
-  transition: opacity 700ms ease 250ms;
+/* The menu on a strip of dark glass, so that its words are easy to read over the street */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  height: 60px;
+  align-items: center;
+  justify-content: flex-end;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  padding-inline: 12px;
+  background: color-mix(in srgb, var(--color-black) 80%, transparent);
+  backdrop-filter: blur(8px) saturate(1.2);
+  transition:
+    transform 220ms ease-out,
+    opacity 700ms ease 250ms;
+}
+
+@media (width >= 400px) {
+  .site-header {
+    padding-inline: 20px;
+  }
+}
+
+@media (width >= 768px) {
+  .site-header {
+    padding-inline: 32px;
+  }
+}
+
+/* It always shows while the keyboard is on one of its links */
+.site-header[data-away='true']:not(:has(:focus-visible)) {
+  transform: translateY(-100%);
+}
+
+.menu-link {
+  display: inline-flex;
+  height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The section that the visitor is in */
+.menu-link[aria-current] {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-gold);
+  text-decoration-thickness: 2px;
+}
+
+/* A way past long groups of links and buttons. It only shows while the keyboard is on it. */
+.skip-link {
+  position: absolute;
+  z-index: 11;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 10px;
+  padding-inline: 16px;
+  background: var(--color-gold);
+  color: var(--color-on-gold);
+  font-weight: 600;
+}
+
+.skip-link:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  clip-path: inset(50%);
+}
+
+.site-header .skip-link {
+  top: 8px;
+  left: 12px;
+}
+
+/* The menu must not cover what the keyboard moves to */
+:is(a, button, input, textarea) {
+  scroll-margin-top: 76px;
 }
 
 html:not([data-intro='done']) [data-site-header] {
@@ -165,10 +244,8 @@ html:not([data-intro='done']) [data-site-header] {
   height: calc(100% + var(--street-below));
 }
 
-/* The words on the wet sidewalk are a bit lighter and have a soft dark edge, so that they stay
-   readable without a shade across the street */
+/* The words on the wet sidewalk have a soft dark edge, so that they stay readable */
 .hero[data-street] .on-street {
-  --color-ink-soft: var(--color-ink-bright);
   text-shadow:
     0 0 2px var(--color-black),
     0 1px 10px var(--color-black);
@@ -316,7 +393,23 @@ html[data-intro='done'] .hero-name {
 }
 
 .hero-role {
+  isolation: isolate;
   transition: opacity 700ms ease 250ms;
+}
+
+/* A soft shade behind the role and the links below it, over the bright reflections */
+.hero[data-street] .hero-role::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -110px -200px -140px;
+  background: radial-gradient(
+    closest-side,
+    rgb(7 6 10 / 0.74),
+    rgb(7 6 10 / 0.62) 50%,
+    transparent
+  );
+  pointer-events: none;
 }
 
 /* The scene shows each letter as it falls in. The name stays dim until the lights come up. */
@@ -942,6 +1035,91 @@ main:has([data-street]) .about-over-sky::before {
   }
 }
 
+/* ---------- Projects on phones and tablets ----------
+   Cards in a row that scrolls sideways, instead of the staircase */
+.project-strip {
+  display: none;
+}
+
+@media (width < 1024px) {
+  .projects-track {
+    height: auto;
+  }
+
+  .projects-stage {
+    /* create-sky.ts puts the sea this far above the bottom of the view */
+    --sea: min(27vw, 18.3vh);
+    position: relative;
+    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    padding-bottom: 48px;
+  }
+
+  .projects-canvas,
+  .projects-front,
+  .projects-text {
+    display: none;
+  }
+
+  /* Only he is in it. The beam lifts him, and the sea lies behind the top of the cards. */
+  .projects-view {
+    height: calc(169px + var(--sea));
+    padding-top: 0;
+    place-items: start center;
+  }
+
+  .projects-place {
+    aspect-ratio: auto;
+    height: 116px;
+  }
+
+  .projects-character {
+    --pixel: 2px;
+    bottom: 0;
+    left: calc(50% - var(--drawing-width) / 2);
+  }
+
+  /* It reaches above the cards, so it needs a place in front of the view to be swiped */
+  .project-strip {
+    position: relative;
+    display: block;
+    min-width: 0;
+    margin: calc(-29px - var(--sea)) -20px 0;
+  }
+
+  /* The next card looks in from the side, to show that there is more */
+  .project-cards {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-inline: 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .project-cards::-webkit-scrollbar {
+    display: none;
+  }
+
+  .project-card {
+    flex: none;
+    width: min(100% - 28px, 520px);
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--color-black) 76%, transparent);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .project-card img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+}
+
 /* The light on "Click to Start". entrance.tsx moves it. */
 .entrance {
   overflow: clip;
@@ -1377,5 +1555,141 @@ html[data-intro='done'] :is(.entrance, .skip-intro) {
   }
   87.3% {
     background-position-x: calc(var(--drawing) * 8);
+  }
+}
+
+/* ---------- Resume ----------
+   Two pieces of dark glass over the clouds of the sky: the panel that leads back to the site, and
+   the resume. In narrow windows the panel is a bar at the top. */
+
+.resume-page {
+  --panel: color-mix(in srgb, var(--color-raised) 84%, transparent);
+  --edge: 1px solid rgb(255 255 255 / 0.22);
+
+  display: grid;
+  max-width: 1172px;
+  min-height: 100svh;
+  gap: 24px;
+  margin-inline: auto;
+  padding: 80px 16px 32px;
+}
+
+/* The sky stays on the screen while the resume scrolls. The soft light shows without WebGL. */
+.quiet-sky {
+  --tallest-screen: max(100lvh, 100dvh);
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--tallest-screen);
+  background: radial-gradient(
+    60% 40% at 65% 45%,
+    color-mix(in srgb, var(--color-purple) 22%, transparent),
+    transparent
+  );
+}
+
+.resume-panel {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: var(--edge);
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--color-raised) 96%, transparent);
+}
+
+.resume-panel .wide-only {
+  display: none;
+}
+
+/* Both links fit beside each other on the smallest phones */
+@media (width <= 360px) {
+  .resume-panel {
+    font-size: 0.875rem;
+  }
+}
+
+/* The bar must not cover what a keyboard moves to */
+html:has(.resume-page) {
+  scroll-padding-top: 80px;
+}
+
+/* The links to the other parts of the site, at the end. The panel has them in wide windows. */
+.resume-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 24px;
+  border: var(--edge);
+  border-radius: 16px;
+  padding: 12px 20px;
+  background: var(--panel);
+}
+
+.resume-sheet {
+  min-width: 0;
+  border: var(--edge);
+  border-radius: 16px;
+  padding: clamp(20px, 5vw, 56px);
+  background: var(--panel);
+  color: var(--color-ink-bright);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.resume-sheet h2 {
+  margin: 36px 0 16px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.18);
+  padding-bottom: 6px;
+  color: var(--color-purple-300);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.resume-sheet :is(h1, h3) {
+  color: var(--color-ink);
+}
+
+@media (width >= 900px) {
+  .resume-page {
+    grid-template-columns: 232px minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+    padding: 32px;
+  }
+
+  .resume-panel {
+    position: sticky;
+    inset: 32px auto auto;
+    display: grid;
+    justify-content: stretch;
+    gap: 12px;
+    border: var(--edge);
+    border-radius: 16px;
+    padding: 20px;
+    background: var(--panel);
+  }
+
+  .resume-panel .wide-only {
+    display: block;
+  }
+
+  .resume-more {
+    display: none;
+  }
+
+  html:has(.resume-page) {
+    scroll-padding-top: 0;
+  }
+}
+
+/* The panel scrolls with the page when it is taller than the window */
+@media (width >= 900px) and (height < 620px) {
+  .resume-panel {
+    position: static;
   }
 }

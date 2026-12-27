@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronDown, Pause, Play } from 'lucide-react';
+import { ChevronDown, Pause, Play, RotateCcw } from 'lucide-react';
 import type { Scene } from '../../scene/create-scene';
 import { Countdown } from '../intro/countdown';
 import { Entrance } from '../intro/entrance';
@@ -12,20 +12,25 @@ import { useIntro } from '../intro/use-intro';
 import { HeroStage } from './hero-stage';
 import { HeroText } from './hero-text';
 
-// On phones and tablets this link shares the bottom row with the buttons. From `lg` up it is in
-// the middle, below his feet.
-const PROJECTS_LINK_CLASS =
-  'on-street absolute bottom-5 left-5 inline-flex h-11 items-center gap-1 text-sm font-medium ' +
-  'text-ink transition-colors hover:text-gold md:bottom-8 md:left-8 md:text-base ' +
-  'lg:bottom-6 lg:left-1/2 lg:h-auto lg:-translate-x-1/2 lg:flex-col lg:gap-0.5';
+// These links share the bottom row with the small buttons, right below the role
+const LINKS_CLASS =
+  'absolute bottom-5 left-5 flex items-center gap-1.5 text-sm md:bottom-8 md:left-8 md:gap-3 ' +
+  'md:text-[17px] lg:bottom-6';
+const PROJECTS_LINK_CLASS = 'gold-button min-h-11! gap-1 px-2.5! md:min-h-12! md:px-5!';
+// The smallest phones have no room for it. There it is in the menu above.
+const RESUME_LINK_CLASS =
+  'hidden h-11 items-center rounded-[10px] border border-line-strong bg-raised px-2.5 ' +
+  'font-medium text-gold transition-colors hover:bg-raised-2 hover:text-gold-200 ' +
+  'min-[350px]:inline-flex md:h-12 md:px-5';
 const CONTROLS_CLASS =
-  'on-street absolute right-5 bottom-5 flex items-center gap-1 md:right-8 md:bottom-8 md:gap-2';
+  'absolute right-5 bottom-5 flex items-center gap-1.5 md:right-8 md:bottom-8 md:gap-2 lg:bottom-6';
 const REPLAY_BUTTON_CLASS =
-  'h-11 cursor-pointer rounded-[10px] px-1 text-sm text-ink-soft transition-colors ' +
-  'hover:text-gold focus-visible:text-gold sm:px-3';
+  'inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-[10px] border ' +
+  'border-line-strong bg-raised font-medium text-ink transition-colors hover:bg-raised-2 ' +
+  'sm:px-3 md:h-12 md:text-[17px]';
 const PAUSE_BUTTON_CLASS =
-  'grid size-11 cursor-pointer place-items-center rounded-[10px] bg-raised text-ink ' +
-  'transition-colors hover:bg-raised-2';
+  'grid size-11 cursor-pointer place-items-center rounded-[10px] border border-line-strong ' +
+  'bg-raised text-ink transition-colors hover:bg-raised-2 md:size-12';
 
 // The street goes on this far below the hero, at most. globals.css sets the real length.
 const STREET_BELOW = 200;
@@ -101,16 +106,22 @@ export function Hero(): ReactNode {
       </div>
 
       {isDone && (
-        <a href="#projects" className={PROJECTS_LINK_CLASS}>
-          See my projects
-          <ChevronDown size={20} strokeWidth={2} aria-hidden="true" className="text-gold" />
-        </a>
+        <div className={LINKS_CLASS}>
+          <a href="#projects" className={PROJECTS_LINK_CLASS}>
+            See my projects
+            <ChevronDown size={20} aria-hidden="true" className="max-[400px]:hidden" />
+          </a>
+          <a href="/resume" className={RESUME_LINK_CLASS}>
+            Résumé
+          </a>
+        </div>
       )}
 
       {isDone && (
         <div className={CONTROLS_CLASS}>
           <button type="button" onClick={handleReplay} className={REPLAY_BUTTON_CLASS}>
-            Replay intro
+            <RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" className="sm:hidden" />
+            <span className="max-sm:sr-only">Replay intro</span>
           </button>
           <button
             type="button"

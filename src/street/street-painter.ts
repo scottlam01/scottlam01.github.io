@@ -7,6 +7,7 @@ import type { StreetLines } from './street-lines';
 import {
   FULL_VERTEX_SHADER,
   SHOW_FRAGMENT_SHADER,
+  SHOW_GRID,
   SHOW_VERTEX_SHADER,
   STREET_FRAGMENT_SHADER,
 } from './street-shaders';
@@ -58,9 +59,12 @@ const MOUSE_REACH = 7;
 const TOWER_TOPS = [277, 374];
 const TOWER_SHARES = [0.76, 0.98];
 
-// One place for each picture, then the lamp and the finished pixel art
+// One place for each picture, then the lamp, the finished pixel art and the rain
 const LAMP_UNIT = STREET_PICTURES.length;
 const STREET_UNIT = LAMP_UNIT + 1;
+const RAIN_UNIT = STREET_UNIT + 1;
+
+const SHOW_TILES = SHOW_GRID.columns * SHOW_GRID.rows;
 
 /** Hands the pictures to the graphics card. Gives nothing if the browser has no WebGL. */
 export function createStreetPainter(
@@ -88,11 +92,13 @@ export function createStreetPainter(
   const lampTexture = createTexture(gl, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE);
   gl.activeTexture(gl.TEXTURE0 + STREET_UNIT);
   const streetTexture = createTexture(gl, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0 + RAIN_UNIT);
+  const rainTexture = createTexture(gl, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE);
   const target = gl.createFramebuffer();
   gl.enable(gl.SCISSOR_TEST);
 
   // Tell both programs where to find everything
-  const units = [...STREET_PICTURES.map(({ name }) => name), 'lamp', 'street'];
+  const units = [...STREET_PICTURES.map(({ name }) => name), 'lamp', 'street', 'rain'];
   for (const program of [street, show]) {
     gl.useProgram(program);
     for (const [unit, name] of units.entries()) {
@@ -109,7 +115,6 @@ export function createStreetPainter(
   const turnsPlace = gl.getUniformLocation(street, 'carTurns');
   const shownForPlace = gl.getUniformLocation(show, 'shownFor');
   const personsPlace = gl.getUniformLocation(show, 'persons');
-  const peopleRowsPlace = gl.getUniformLocation(show, 'peopleRows');
   const leansPlace = gl.getUniformLocation(show, 'leans');
   let lines: StreetLines | null = null;
   const grid = { columns: 0, rows: 0, top: 0, characterScale: 1 };
@@ -137,6 +142,11 @@ export function createStreetPainter(
     gl.texImage2D(TEXTURE_2D, 0, RGBA, grid.columns, grid.rows, 0, RGBA, UNSIGNED_BYTE, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, TEXTURE_2D, streetTexture, 0);
+    gl.activeTexture(gl.TEXTURE0 + RAIN_UNIT);
+    const { R8, RED } = gl;
+    gl.texImage2D(TEXTURE_2D, 0, R8, grid.columns, grid.rows, 0, RED, UNSIGNED_BYTE, null);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, TEXTURE_2D, rainTexture, 0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
 
     const lamp = createLamp(lines);
     gl.activeTexture(gl.TEXTURE0 + LAMP_UNIT);
@@ -205,7 +215,6 @@ export function createStreetPainter(
       gl.uniform1f(shownForPlace, shownFor);
       gl.uniform4fv(personsPlace, people.places);
       gl.uniform1fv(leansPlace, people.leans);
-      gl.uniform2fv(peopleRowsPlace, people.rows);
       const cars = getCars(lines, time, camera);
       gl.useProgram(street);
       gl.uniform1fv(turnsPlace, cars.turns);
@@ -222,11 +231,11 @@ export function createStreetPainter(
         gl.viewport(0, 0, columns, isStreet ? grid.rows : canvas.height);
         const { first, count } = getRows(isStreet, lines, view);
         gl.scissor(0, first, columns, count);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, isStreet ? 1 : SHOW_TILES);
       }
     },
     destroy() {
-      for (const texture of [...textures, lampTexture, streetTexture]) {
+      for (const texture of [...textures, lampTexture, streetTexture, rainTexture]) {
         gl.deleteTexture(texture);
       }
       gl.deleteFramebuffer(target);

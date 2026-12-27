@@ -1,6 +1,9 @@
 import { CAR_COUNT } from './cars';
 import { PERSON_COUNT, PERSON_REACH, PERSON_WIDTH } from './people';
 
+/** How many columns and rows of tiles cover the canvas in the second shader. */
+export const SHOW_GRID = { columns: 12, rows: 10 };
+
 /** Covers the whole canvas. */
 export const FULL_VERTEX_SHADER = `#version 300 es
 void main() {
@@ -26,6 +29,8 @@ uniform vec4 cars[CAR_COUNT];
 // The lights of a car are this far from its middle, and this far above the road
 const float CAR_LIGHT = 86.0;
 const float CAR_LIGHT_HEIGHT = 33.0;
+// Farther away than this, the light of a car is too weak to see
+const vec2 CAR_LIGHT_REACH = vec2(CAR_LIGHT + 420.0, 130.0);
 const vec3 HEADLIGHT = vec3(1.0, 0.86, 0.6);
 const vec3 TAIL_LIGHT = vec3(1.0, 0.12, 0.16);
 
@@ -35,6 +40,8 @@ const float SHOPS_FOOT = 290.0;
 // The glow has more rows above and below the shops
 const float GLOW_ABOVE = 96.0;
 const float GLOW_HEIGHT = 508.0;
+// Where two drops of rain meet they add up to this much
+const float FULL_RAIN = 1.1;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -55,7 +62,7 @@ vec3 getGlow(float wallX, float y) {
 
 /**
  * Paints the pixel art, one pixel at a time: the towers, the shops, and the wet ground that mirrors
- * them. The sky stays clear.
+ * them. The sky stays clear. The rain goes into a picture of its own.
  */
 export const STREET_FRAGMENT_SHADER = `${SHARED}
 uniform ivec2 origin;
@@ -76,7 +83,8 @@ uniform float carTurns[CAR_COUNT];
 uniform vec2 towerSink;
 // The rows where the sidewalk starts to break up, and where nothing is left of it
 uniform vec2 breakUp;
-out vec4 color;
+layout(location = 0) out vec4 color;
+layout(location = 1) out float rain;
 
 const vec3 AMBIENT = vec3(0.3, 0.24, 0.43);
 const vec3 HAZE = vec3(0.32, 0.16, 0.5);
@@ -331,9 +339,25 @@ vec3 getGround(vec2 p) {
   return shown + (isFlat ? getRings(ground) * (0.3 * light + 0.35 * mirror) : vec3(0));
 }
 
+// Rain in one layer: how many pixels lie between two columns, how long a drop is, how fast it falls
+// in a second, and how much the wind tilts it
+float getRain(vec2 p, float gap, float dropLength, float speed) {
+  float x = p.x + floor(p.y * 0.12);
+  float column = floor(x / gap);
+  float seed = hash(vec2(column, gap));
+  if (x - column * gap != floor(seed * gap)) {
+    return 0.0;
+  }
+  float room = 130.0 + 110.0 * seed;
+  float fallen = mod(p.y - floor(time * speed * (0.85 + 0.3 * seed)) + seed * 900.0, room);
+  return fallen > room - dropLength ? 1.0 - 0.7 * (room - fallen) / dropLength : 0.0;
+}
+
 void main() {
   // The first row of the picture is the top one
   vec2 p = vec2(ivec2(gl_FragCoord.xy) - origin);
+  rain = getRain(p, 5.0, 7.0, 260.0) * 0.35 + getRain(p, 11.0, 13.0, 420.0) * 0.75;
+  rain /= FULL_RAIN;
 
   ivec2 lampSpot = ivec2(p) - lampPlace;
   ivec2 lampSize = textureSize(lamp, 0);
@@ -386,20 +410,54 @@ export const REVEAL_TIME = 0.45 * 1.4 + 0.75 + 0.35;
 const PERSONS = `
 const int PERSON_COUNT = ${PERSON_COUNT};
 uniform vec4 persons[PERSON_COUNT];
+uniform float personPixel;
 uniform float pixelSize;
-uniform vec2 middle;`;
+uniform vec2 middle;
+uniform vec2 size;
+// Nobody, no shadow and no reflection reaches farther from the feet, in pixels of the people
+const vec2 PERSON_REACH = vec2(45, ${PERSON_REACH});`;
 
-/** Covers the whole canvas, and works out how the shops light each person from behind. */
+/**
+ * Covers the canvas with tiles. Each one knows which people and cars are close to it, so that its
+ * pixels don't have to ask. It also works out how the shops light each person from behind.
+ */
 export const SHOW_VERTEX_SHADER = `${SHARED}
 ${PERSONS}
 flat out vec3 personLight[PERSON_COUNT];
+// One bit for each person and each car, set if it is close to this tile
+flat out int nearPersons;
+flat out int nearCars;
+
+const ivec2 GRID = ivec2(${SHOW_GRID.columns}, ${SHOW_GRID.rows});
+// The canvas has whole pixels, so its edge can be a little off
+const float SPARE = 2.0;
 
 void main() {
+  vec2 tile = vec2(gl_InstanceID % GRID.x, gl_InstanceID / GRID.x);
+  vec2 corner = (tile + vec2(gl_VertexID % 2, gl_VertexID / 2)) / vec2(GRID);
+  // The first row of tiles is the bottom one
+  vec2 tileMiddle = (tile + 0.5) / vec2(GRID);
+  tileMiddle = vec2(tileMiddle.x, 1.0 - tileMiddle.y) * size;
+  vec2 tileReach = size / vec2(GRID) * 0.5 + SPARE;
+
+  nearPersons = 0;
   for (int i = 0; i < PERSON_COUNT; i++) {
-    float feetX = (persons[i].x - middle.x) / pixelSize;
-    personLight[i] = vec3(0.6, 0.52, 0.78) + getGlow(getWallX(feetX), -45.0) * 0.45;
+    personLight[i] = vec3(0);
+    vec2 away = abs(tileMiddle - persons[i].xy) - tileReach;
+    if (all(lessThanEqual(away, PERSON_REACH * personPixel))) {
+      nearPersons |= 1 << i;
+      float feetX = (persons[i].x - middle.x) / pixelSize;
+      personLight[i] = vec3(0.6, 0.52, 0.78) + getGlow(getWallX(feetX), -45.0) * 0.45;
+    }
   }
-  vec2 corner = vec2(gl_VertexID % 2, gl_VertexID / 2);
+  nearCars = 0;
+  for (int i = 0; i < CAR_COUNT; i++) {
+    vec2 light = middle + (cars[i].xy - vec2(0.0, CAR_LIGHT_HEIGHT)) * pixelSize;
+    vec2 away = abs(tileMiddle - light) - tileReach;
+    if (all(lessThanEqual(away, CAR_LIGHT_REACH * pixelSize))) {
+      nearCars |= 1 << i;
+    }
+  }
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
@@ -407,7 +465,8 @@ void main() {
 export const SHOW_FRAGMENT_SHADER = `${SHARED}
 ${PERSONS}
 flat in vec3 personLight[PERSON_COUNT];
-uniform vec2 size;
+flat in int nearPersons;
+flat in int nearCars;
 uniform float pixelRatio;
 uniform vec2 gridStart;
 uniform float nameBottom;
@@ -415,17 +474,19 @@ uniform float stageHeight;
 // How many seconds the street has been appearing
 uniform float shownFor;
 uniform sampler2D street;
+uniform sampler2D rain;
 uniform sampler2D gasFar;
 uniform sampler2D gasNear;
 uniform sampler2D people;
 // How far the body is ahead of the feet, in pixels of the people
 uniform float leans[PERSON_COUNT];
-uniform float personPixel;
-// The first and the last row with a person, a shadow or a reflection
-uniform vec2 peopleRows;
 out vec4 color;
 
 const vec3 PAGE_BLACK = vec3(0.027, 0.024, 0.039);
+// The street is darker than he is, so that he stands out. This is how much of their light the dark
+// places keep, and the bright signs and windows. 1 changes nothing.
+const float DARK_LIGHT = 0.62;
+const float SIGN_LIGHT = 0.9;
 // How wide the squares are that the street builds up from, in its pixels
 const float REVEAL_SQUARE = 4.0;
 const float REVEAL_TIME = ${REVEAL_TIME.toFixed(4)};
@@ -458,20 +519,6 @@ vec3 getSky(vec2 spot) {
   return gas + vec3(0.85, 0.75, 1.0) * shine * smoothstep(0.3, 0.8, up);
 }
 
-// Rain in one layer: how many pixels lie between two columns, how long a drop is, how fast it falls
-// in a second, and how much the wind tilts it
-float getRain(vec2 p, float gap, float dropLength, float speed) {
-  float x = p.x + floor(p.y * 0.12);
-  float column = floor(x / gap);
-  float seed = hash(vec2(column, gap));
-  if (x - column * gap != floor(seed * gap)) {
-    return 0.0;
-  }
-  float room = 130.0 + 110.0 * seed;
-  float fallen = mod(p.y - floor(time * speed * (0.85 + 0.3 * seed)) + seed * 900.0, room);
-  return fallen > room - dropLength ? 1.0 - 0.7 * (room - fallen) / dropLength : 0.0;
-}
-
 // The drawing of a person at a place, measured from the middle of the feet in their own pixels. The
 // feet stand still during a step, and the legs lean, so that the body moves on smoothly.
 vec4 getPerson(vec2 drawing, float lean, vec2 place) {
@@ -494,8 +541,7 @@ vec3 getCarGlow(vec2 p) {
   vec3 light = vec3(0);
   for (int i = 0; i < CAR_COUNT; i++) {
     vec2 place = p - cars[i].xy + vec2(0.0, CAR_LIGHT_HEIGHT);
-    // Farther away the light is too weak to see
-    if (abs(place.y) > 130.0 || abs(place.x) > CAR_LIGHT + 420.0) {
+    if ((nearCars & 1 << i) == 0 || any(greaterThan(abs(place), CAR_LIGHT_REACH))) {
       continue;
     }
     float ahead = place.x * cars[i].z - CAR_LIGHT;
@@ -516,7 +562,7 @@ vec3 addPeople(vec3 shown, vec2 spot, vec2 p) {
   vec3 lampLight = vec3(0.32, 0.24, 0.5) * exp(-lampSide * lampSide);
   for (int i = 0; i < PERSON_COUNT; i++) {
     vec2 place = (spot - persons[i].xy) / personPixel;
-    if (abs(place.x) > 45.0 || abs(place.y) > ${PERSON_REACH}.0) {
+    if ((nearPersons & 1 << i) == 0 || any(greaterThan(abs(place), PERSON_REACH))) {
       continue;
     }
     // The lamp lights them from its side
@@ -545,7 +591,8 @@ vec3 addPeople(vec3 shown, vec2 spot, vec2 p) {
 void main() {
   vec2 spot = vec2(gl_FragCoord.x, size.y * pixelRatio - gl_FragCoord.y) / pixelRatio;
   vec2 p = (spot - middle) / pixelSize;
-  vec4 art = texelFetch(street, ivec2(floor((spot - gridStart) / pixelSize)), 0);
+  ivec2 pixel = ivec2(floor((spot - gridStart) / pixelSize));
+  vec4 art = texelFetch(street, pixel, 0);
   if (art.a < 0.5 && p.y >= 0.0) {
     // The page shows through
     color = vec4(0);
@@ -558,22 +605,26 @@ void main() {
   vec3 haze = getGlow(getWallX(p.x), mix(p.y, -p.y, isGround));
   shown += haze * mix(0.2, 0.1 * exp(-p.y / 90.0), isGround) * (1.0 - 0.5 * shown);
 
-  shown += getCarGlow(p) * (1.0 - 0.5 * shown);
+  if (nearCars != 0) {
+    shown += getCarGlow(p) * (1.0 - 0.5 * shown);
+  }
 
   bool isLamp = art.a > 0.5 && art.a < 0.9;
-  if (!isLamp && spot.y >= peopleRows.x && spot.y <= peopleRows.y) {
+  if (nearPersons != 0 && !isLamp) {
     shown = addPeople(shown, spot, p);
   }
 
   // The rain catches the light of the signs and of the lamp
-  vec2 cell = floor(p);
-  float rain = getRain(cell, 5.0, 7.0, 260.0) * 0.35 + getRain(cell, 11.0, 13.0, 420.0) * 0.75;
-  if (rain > 0.0) {
+  float drop = texelFetch(rain, pixel, 0).r * FULL_RAIN;
+  if (drop > 0.0) {
     float lampSide = p.x / (18.0 + 0.42 * max(0.0, p.y + 240.0));
     vec3 rainLight = vec3(0.2, 0.17, 0.33) + haze * 0.45;
     rainLight += vec3(0.34, 0.26, 0.5) * exp(-lampSide * lampSide);
-    shown += rain * rainLight * (1.0 - 0.6 * shown);
+    shown += drop * rainLight * (1.0 - 0.6 * shown);
   }
+
+  float brightest = min(1.0, max(shown.r, max(shown.g, shown.b)));
+  shown *= mix(DARK_LIGHT, SIGN_LIGHT, brightest);
 
   // Darker behind the name, so that the letters stay readable
   float shade = 0.42 * (1.0 - smoothstep(nameBottom - 70.0, nameBottom + 6.0, spot.y));

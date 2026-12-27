@@ -54,7 +54,7 @@ export const TEAR_LENGTH: number = FLIGHT_LENGTH + 8;
 /** He walks in under the box. */
 export const WALK_STARTS: number = FLIGHT_STARTS + FLIGHT_LENGTH + 2.5;
 /** Walking drawings in each frame. It is a little quicker than one. */
-export const WALK_SPEED = 1.35;
+export const WALK_SPEED = 1.65;
 
 // The headline: the most walking drawings between two landing words, and the fewest he still
 // walks after the last word has landed

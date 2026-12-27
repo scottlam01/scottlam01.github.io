@@ -8,7 +8,7 @@ import { Projects } from '../components/projects/projects';
 import { Skills } from '../components/skills/skills';
 import { SkyArea } from '../components/sky/sky-area';
 
-/** The home page, and the only page: the header over the hero, then every section in order. */
+/** The home page: the header over the hero, then every section in order. */
 export default function Home(): ReactNode {
   return (
     <>

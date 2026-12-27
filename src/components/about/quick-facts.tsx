@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { QuickFact } from '../../content/site';
+import { ExternalLink } from '../ui/external-link';
 
 // The row reaches past the text on both sides, so that the text lines up with the heading
 const ROW_CLASS =
@@ -52,7 +53,7 @@ export function QuickFacts({ facts }: QuickFactsProps): ReactNode {
 
   return (
     <ul onPointerLeave={handleLeave} className="mt-3">
-      {facts.map(({ label, value, detail }) => {
+      {facts.map(({ label, value, detail, link }) => {
         const isOpen = openLabel === label;
         const detailId = `fact-${label.toLowerCase().replaceAll(' ', '-')}`;
         return (
@@ -78,7 +79,7 @@ export function QuickFacts({ facts }: QuickFactsProps): ReactNode {
               className={BUTTON_CLASS}
             >
               <span>
-                <span className="block text-sm text-ink-soft">{label}</span>
+                <span className="block text-sm text-ink-soft lg:text-base">{label}</span>
                 <span className="mt-1 block text-lg">{value}</span>
               </span>
               <ChevronDown
@@ -92,7 +93,10 @@ export function QuickFacts({ facts }: QuickFactsProps): ReactNode {
             {/* Opens by growing from no height to its own height */}
             <div id={detailId} className="fact-detail" inert={!isOpen}>
               <div className="overflow-hidden">
-                <p className="px-2 pb-4 leading-[1.55] md:px-4">{detail}</p>
+                <div className="px-2 pb-4 leading-[1.55] md:px-4">
+                  <p>{detail}</p>
+                  {link && <ExternalLink href={link.url}>{link.name}</ExternalLink>}
+                </div>
               </div>
             </div>
           </li>
