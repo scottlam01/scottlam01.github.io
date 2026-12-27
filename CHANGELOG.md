@@ -4,6 +4,8 @@ What changed on the site, newest first. The layout follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-26
+
 ### Added
 
 - My résumé has its own page. You can read it there, also on a phone, or download it as a PDF. The top menu links to it.
